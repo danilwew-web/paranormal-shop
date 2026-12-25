@@ -283,7 +283,8 @@ async function cloudPull(){
   try{
     for(const k in CN){
       const res=await sb.from(CN[k]).select('val');
-      if(res.error||!res.data||!res.data.length)continue;
+      if(res.error){console.warn('чтение '+k+':',res.error.message);continue;}
+      if(!res.data||!res.data.length)continue;
       const v=res.data[0].val;
       if(Array.isArray(v)&&v.length){
         if(k==='users')users=v;
@@ -295,15 +296,18 @@ async function cloudPull(){
         localStorage.setItem(LS[k],JSON.stringify(v));
       }
     }
-  }catch(e){}
+  }catch(e){console.warn('cloudPull:',e.message);}
 }
-function cloudPush(){
-  if(!sb)return;
-  try{
-    for(const k in CN){
-      sb.from(CN[k]).upsert({id:1,val:getVar(k),upd:new Date().toISOString()});
-    }
-  }catch(e){}
+async function cloudPush(){
+  if(!sb){console.warn('cloudPush: нет подключения к облаку');return;}
+  for(const k in CN){
+    try{
+      const v=getVar(k);
+      if(v==null)continue;
+      const r=await sb.from(CN[k]).upsert({id:1,val:v,upd:new Date().toISOString()});
+      if(r.error)console.error('запись '+k+':',r.error.message);
+    }catch(e){console.error('запись '+k+':',e.message);}
+  }
 }
 function load(){
   try{
