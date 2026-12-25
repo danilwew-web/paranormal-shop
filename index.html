@@ -163,8 +163,7 @@ footer{border-top:1px solid var(--line);color:#6a6a6a;font-size:13px;padding:18p
     <div class="auth-tabs">
       <button id="tabLogin" class="on">Вход</button>
       <button id="tabReg">Регистрация</button>
-      <button id="tabAdmin">Админ</button>
-    </div>
+      </div>
 
     <div id="authMsg"></div>
 
@@ -179,29 +178,13 @@ footer{border-top:1px solid var(--line);color:#6a6a6a;font-size:13px;padding:18p
     <!-- РЕГИСТРАЦИЯ / ЗАЯВКА -->
     <form id="regForm" class="hidden">
       <div class="field"><label>Ник</label><input id="rgNick" placeholder="Придумайте ник" required></div>
-      <div class="field"><label>Номер телефона</label><input id="rgPhone" placeholder="+7 900 000-00-00" required></div>
+      <div class="field"><label>Юз VK</label><input id="rgVk" placeholder="@ваш_ник" required></div>
       <div class="field"><label>Пароль</label><input id="rgPass" type="password" placeholder="Не менее 4 символов" required></div>
-      <div class="field"><label>Откуда узнали про магазин</label>
-        <select id="rgSource">
-          <option>Реклама в VK</option>
-          <option>Реклама в Telegram</option>
-          <option>TikTok</option>
-          <option>От друга или знакомого</option>
-          <option>Наружная реклама</option>
-          <option>Поиск в интернете</option>
-          <option>Другое</option>
-        </select>
-      </div>
-      <div class="field"><label>От кого узнали (ник или имя)</label><input id="rgRef" placeholder="Например: @vasya"></div>
+      <div class="field"><label>Откуда узнали про магазин</label><input id="rgSource" placeholder="Например: реклама в VK или от друга" required></div>
       <button class="btn" style="width:100%">Подать заявку на вход</button>
       <p class="small" style="margin-top:14px;text-align:center">Заявка попадает к администратору — он её одобряет или отклоняет.</p>
     </form>
 
-    <!-- АДМИН -->
-    <form id="adminForm" class="hidden">
-      <div class="field"><label>Код администратора</label><input id="adCode" type="password" placeholder="Код" required></div>
-      <button class="btn" style="width:100%">Войти в админ-панель</button>
-    </form>
   </div>
 </div>
 
@@ -284,22 +267,23 @@ footer{border-top:1px solid var(--line);color:#6a6a6a;font-size:13px;padding:18p
 <script>
 'use strict';
 /* ---------- хранилище ---------- */
-const LS={users:'pn_users',cats:'pn_cats',prods:'pn_prods',orders:'pn_orders',sess:'pn_sess',age:'pn_age',seed:'pn_seedv',banner:'pn_banner',draws:'pn_draws',acode:'pn_acode'};
+const LS={users:'pn_users',cats:'pn_cats',prods:'pn_prods',orders:'pn_orders',sess:'pn_sess',age:'pn_age',seed:'pn_seedv',banner:'pn_banner',draws:'pn_draws',admins:'pn_admins'};
 const SEED=2;
-let users=[],cats=[],prods=[],orders=[],draws=[],session=null,currCat='all',view='shop',adminTab='requests',authTab='login',drawMsg='',drawMsgType='';
+let users=[],cats=[],prods=[],orders=[],draws=[],admins=[],session=null,currCat='all',view='shop',adminTab='requests',authTab='login',drawMsg='',drawMsgType='';
 function load(){
   try{
     users=JSON.parse(localStorage.getItem(LS.users)||'[]');
+    admins=JSON.parse(localStorage.getItem(LS.admins)||'[]');
     orders=JSON.parse(localStorage.getItem(LS.orders)||'[]');
     if(parseInt(localStorage.getItem(LS.seed)||'0')<SEED){cats=[];prods=[];localStorage.setItem(LS.seed,String(SEED));}
     cats=JSON.parse(localStorage.getItem(LS.cats)||'[]');
     prods=JSON.parse(localStorage.getItem(LS.prods)||'[]');
     draws=JSON.parse(localStorage.getItem(LS.draws)||'[]');
     prods.forEach(p=>{if(!Number.isFinite(p.stock))p.stock=10;});
-  }catch(e){users=[];cats=[];prods=[];orders=[];draws=[];}
+  }catch(e){users=[];cats=[];prods=[];orders=[];draws=[];admins=[];}
   session=localStorage.getItem(LS.sess);
 }
-function save(){localStorage.setItem(LS.users,JSON.stringify(users));localStorage.setItem(LS.cats,JSON.stringify(cats));localStorage.setItem(LS.prods,JSON.stringify(prods));localStorage.setItem(LS.orders,JSON.stringify(orders));localStorage.setItem(LS.draws,JSON.stringify(draws));}
+function save(){localStorage.setItem(LS.users,JSON.stringify(users));localStorage.setItem(LS.admins,JSON.stringify(admins));localStorage.setItem(LS.cats,JSON.stringify(cats));localStorage.setItem(LS.prods,JSON.stringify(prods));localStorage.setItem(LS.orders,JSON.stringify(orders));localStorage.setItem(LS.draws,JSON.stringify(draws));}
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=n=>Number(n).toLocaleString('ru-RU')+' ₽';
@@ -316,6 +300,7 @@ function svgIcon(name,accent){
   return 'data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#101010"/>'+s+'</svg>');
 }
 function seedIfEmpty(){
+  if(!admins.length){admins=[{nick:'wew12122',pass:'Qwertyuiop2020'}];save();}
   if(!cats.length){
     cats=[
       {id:'c1',name:'Под-системы',img:svgIcon('pod','#22ff88')},
@@ -347,29 +332,39 @@ const $=id=>document.getElementById(id);
 function showAge(){localStorage.setItem(LS.age,'1');$('gate').classList.add('hidden');session?enterApp():$('auth').classList.remove('hidden');}
 function setAuthTab(t){
   authTab=t;
-  $('tabLogin').classList.toggle('on',t==='login');$('tabReg').classList.toggle('on',t==='reg');$('tabAdmin').classList.toggle('on',t==='admin');
+  $('tabLogin').classList.toggle('on',t==='login');$('tabReg').classList.toggle('on',t==='reg');
   $('loginForm').classList.toggle('hidden',t!=='login');
   $('regForm').classList.toggle('hidden',t!=='reg');
-  $('adminForm').classList.toggle('hidden',t!=='admin');
   $('authMsg').innerHTML='';
 }
 function authMsg(text,err){
   $('authMsg').innerHTML='<div class="'+(err?'auth-err':'auth-note')+'">'+esc(text)+'</div>';
 }
-function normPhone(p){const d=p.replace(/\D/g,'');return d.startsWith('8')&&d.length===11?'7'+d.slice(1):d;}
+function normVK(v){
+  let s=(v||'').trim().replace(/^https?:\/\//i,'').toLowerCase();
+  s=s.replace(/^vk\.com\//,'').replace(/^vk\.me\//,'').replace(/^m\.vk\.com\//,'').replace(/^@/,'').replace(/\/+$/,'');
+  return s.replace(/[^a-z0-9_.]/g,'').slice(0,64);
+}
+function vkURL(v){return 'https://vk.com/'+(v||'');}
 function digits(p){return p.replace(/\D/g,'');}
 
 function doRegister(e){
   e.preventDefault();
-  const nick=$('rgNick').value.trim(),phone=$('rgPhone').value.trim(),pass=$('rgPass').value;
+  const nick=$('rgNick').value.trim(),vk=normVK($('rgVk').value),pass=$('rgPass').value;
   if(nick.length<3){authMsg('Ник должен быть не короче 3 символов.',1);return;}
-  if(digits(phone).length<10){authMsg('Введите корректный номер телефона.',1);return;}
+  if(!vk){authMsg('Укажите ваш юз VK (например @ivan).',1);return;}
   if(pass.length<4){authMsg('Пароль должен быть не короче 4 символов.',1);return;}
-  const src=$('rgSource').value,ref=$('rgRef').value.trim();
-  if(!ref){authMsg('Укажите, от кого вы узнали о магазине.',1);return;}
+  const src=$('rgSource').value.trim();
   if(users.some(u=>u.nick.toLowerCase()===nick.toLowerCase())){authMsg('Такой ник уже занят.',1);return;}
-  if(users.some(u=>normPhone(u.phone)===normPhone(phone))){authMsg('На этот номер уже подавали заявку.',1);return;}
-  users.push({id:uid(),nick:nick,phone:phone,pass:pass,status:'pending',discount:0,source:src,ref:ref});
+  if(admins.some(a=>a.nick.toLowerCase()===nick.toLowerCase())){authMsg('Этот ник зарезервирован. Выберите другой.',1);return;}
+  if(users.some(u=>u.vk===vk)){
+    const dup=users.find(u=>u.vk===vk);
+    if(dup.status==='rejected')authMsg('На эту страницу VK заявка уже подавалась и была отклонена. Попросите администратора восстановить доступ.',1);
+    else if(dup.status==='pending')authMsg('На эту страницу VK уже подана заявка — ожидайте решения администратора.',1);
+    else authMsg('На эту страницу VK уже зарегистрирован аккаунт. Один аккаунт на страницу VK.',1);
+    return;
+  }
+  users.push({id:uid(),nick:nick,vk:vk,pass:pass,status:'pending',discount:0,source:src});
   save();
   $('regForm').reset();
   $('authMsg').innerHTML='<div class="auth-note">Заявка отправлена! Администратор одобрит её — после этого войдите по нику и паролю на вкладке «Вход».</div>';
@@ -378,6 +373,12 @@ function doRegister(e){
 function doLogin(e){
   e.preventDefault();
   const nick=$('liNick').value.trim(),pass=$('liPass').value;
+  const ad=admins.find(x=>x.nick.toLowerCase()===nick.toLowerCase());
+  if(ad){
+    if(ad.pass!==pass){authMsg('Неверный пароль.',1);return;}
+    session='__admin:'+ad.nick;localStorage.setItem(LS.sess,session);
+    $('auth').classList.add('hidden');enterApp();return;
+  }
   const u=users.find(x=>x.nick.toLowerCase()===nick.toLowerCase());
   if(!u){authMsg('Пользователь с таким ником не найден.',1);return;}
   if(u.pass!==pass){authMsg('Неверный пароль.',1);return;}
@@ -386,17 +387,10 @@ function doLogin(e){
   session=u.nick;localStorage.setItem(LS.sess,session);
   $('auth').classList.add('hidden');enterApp();
 }
-const getAdminCode=()=>localStorage.getItem(LS.acode)||'0000';
-function doAdminLogin(e){
-  e.preventDefault();
-  if($('adCode').value!==getAdminCode()){authMsg('Неверный код администратора.',1);return;}
-  session='__admin__';localStorage.setItem(LS.sess,session);
-  $('auth').classList.add('hidden');enterApp();
-}
 function logout(){session=null;localStorage.removeItem(LS.sess);location.reload();}
 
 /* ---------- приложение ---------- */
-const isAdmin=()=>session==='__admin__';
+const isAdmin=()=>!!(session&&session.indexOf('__admin:')===0&&admins.some(a=>a.nick===session.slice(8)));
 const DEF_AVA='data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#1a1a1a"/><circle cx="32" cy="24" r="11" fill="#3d3d3d"/><path d="M8 62c2-16 13-23 24-23s22 7 24 23" fill="#3d3d3d"/></svg>');
 function renderChip(){
   if(isAdmin()){$('userChip').innerHTML='<b>администратор</b>';return;}
@@ -508,7 +502,7 @@ function renderCart(){
     (dvF?'<div class="row disc-line"><span>Скидка 5% на первый заказ</span><b>−'+money(dvF)+'</b></div>':'')+
     (dvP?'<div class="row disc-line"><span>Персональная скидка '+d.personal+'%</span><b>−'+money(dvP)+'</b></div>':'')+
     '<div class="row tot"><span>Итого</span><b>'+money(sub-dvF-dvP)+'</b></div>'+
-    '<button class="btn checkout" id="checkout">Оформить заказ</button></div>';
+    '<button class="btn checkout" id="checkout">Оформить заказ</button><p class="small" style="margin-top:8px">Оформляя заказ, откройте сообщения в VK — администратор напишет вам там для связи.</p></div>';
 }
 function checkout(){
   if(!cart.length)return;
@@ -520,9 +514,9 @@ function checkout(){
   const sub=items.reduce((s,i)=>s+i.price*i.qty,0);
   const dvF=d.first?Math.round(sub*5/100):0;
   const dvP=d.personal?Math.round((sub-dvF)*d.personal/100):0;
-  orders.unshift({id:uid(),nick:isAdmin()?'гость':session,items:items,total:sub-dvF-dvP,discPercent:d.total,firstOrder:d.first,status:'new',date:new Date().toLocaleString('ru-RU')});
+  orders.unshift({id:uid(),nick:isAdmin()?'гость':session,vk:isAdmin()?'':((users.find(u=>u.nick===session)||{}).vk||''),items:items,total:sub-dvF-dvP,discPercent:d.total,firstOrder:d.first,status:'new',date:new Date().toLocaleString('ru-RU')});
   save();cart=[];updateBadge();
-  $('cartBody').innerHTML='<div class="msg ok">Заказ оформлен! Администратор видит его в разделе «Заказы».</div>';
+  $('cartBody').innerHTML='<div class="msg ok">Заказ оформлен! Администратор уже видит его в разделе «Заказы». Откройте сообщения в VK — администратор напишет вам там для связи.</div>';
 }
 
 /* ---------- админка ---------- */
@@ -531,21 +525,21 @@ function renderAdmin(){
   const B=$('aBody');
   if(adminTab==='requests'){
     const pend=users.filter(u=>u.status==='pending');
-    let html='<div class="panel"><h3>Заявки на регистрацию</h3>'+(pend.length?'<div class="tblwrap"><table><tr><th>Ник</th><th>Телефон</th><th>Откуда узнали</th><th>Действия</th></tr>'+
-      pend.map(u=>'<tr><td><b>'+esc(u.nick)+'</b><br><span class="pill wait">на рассмотрении</span></td><td>'+esc(u.phone)+'</td><td>'+esc(u.source||'—')+(u.ref?'<br><span class="small">от '+esc(u.ref)+'</span>':'')+'</td><td><button class="btn-ghost" data-approve="'+u.id+'">Одобрить</button> <button class="btn-danger" data-reject="'+u.id+'">Отклонить</button></td></tr>').join('')+
+    let html='<div class="panel"><h3>Заявки на регистрацию</h3>'+(pend.length?'<div class="tblwrap"><table><tr><th>Ник</th><th>Страница VK</th><th>Откуда узнали</th><th>Действия</th></tr>'+
+      pend.map(u=>'<tr><td><b>'+esc(u.nick)+'</b><br><span class="pill wait">на рассмотрении</span></td><td><a href="'+vkURL(u.vk)+'" target="_blank" style="color:var(--acc)">@'+esc(u.vk)+'</a></td><td>'+esc(u.source||'—')+'</td><td><button class="btn-ghost" data-approve="'+u.id+'">Одобрить</button> <button class="btn-danger" data-reject="'+u.id+'">Отклонить</button></td></tr>').join('')+
       '</table></div>':'<div class="empty" style="padding:20px 0">Новых заявок нет</div>')+'</div>';
     const rej=users.filter(u=>u.status==='rejected');
     html+='<div class="panel" style="margin-top:14px"><h3>Отклонённые заявки</h3>'+
-      (rej.length?'<div class="tblwrap"><table><tr><th>Ник</th><th>Телефон</th><th>Действия</th></tr>'+
-      rej.map(u=>'<tr><td><b>'+esc(u.nick)+'</b><br><span class="pill" style="background:#3a1d1d;color:#ff8a8a">отклонён</span></td><td>'+esc(u.phone)+'</td><td><button class="btn-ghost" data-approve="'+u.id+'">Дать доступ</button></td></tr>').join('')+
+      (rej.length?'<div class="tblwrap"><table><tr><th>Ник</th><th>Страница VK</th><th>Действия</th></tr>'+
+      rej.map(u=>'<tr><td><b>'+esc(u.nick)+'</b><br><span class="pill" style="background:#3a1d1d;color:#ff8a8a">отклонён</span></td><td><a href="'+vkURL(u.vk)+'" target="_blank" style="color:var(--acc)">'+esc(u.vk)+'</a></td><td><button class="btn-ghost" data-approve="'+u.id+'">Дать доступ</button></td></tr>').join('')+
       '</table></div>':'<div class="empty" style="padding:20px 0">Отклонённых заявок нет</div>')+
       '<p class="small" style="margin-top:10px">После выдачи доступа пользователь сможет войти со своим ником и паролем.</p></div>';
     B.innerHTML=html;
   }
   else if(adminTab==='clients'){
     const approved=users.filter(u=>u.status==='approved');
-    B.innerHTML='<div class="panel"><h3>Клиенты и персональные скидки</h3>'+(approved.length?'<div class="tblwrap"><table><tr><th>Клиент</th><th>Телефон</th><th>Контакт для связи</th><th>Скидка, %</th><th>Статус</th></tr>'+
-      approved.map(u=>'<tr><td>'+(u.avatar?'<img class="tava" src="'+u.avatar+'">':'')+'<b>'+esc(u.nick)+'</b></td><td>'+esc(u.phone)+'</td><td>'+esc(u.contact||'—')+'</td><td><input type="number" min="0" max="90" value="'+(u.discount||0)+'" data-disc="'+u.id+'"></td><td><button class="btn-danger" data-ban="'+u.id+'">Отключить доступ</button></td></tr>').join('')+
+    B.innerHTML='<div class="panel"><h3>Клиенты и персональные скидки</h3>'+(approved.length?'<div class="tblwrap"><table><tr><th>Клиент</th><th>Страница VK</th><th>Контакт для связи</th><th>Скидка, %</th><th>Статус</th></tr>'+
+      approved.map(u=>'<tr><td>'+(u.avatar?'<img class="tava" src="'+u.avatar+'">':'')+'<b>'+esc(u.nick)+'</b></td><td><a href="'+vkURL(u.vk)+'" target="_blank" style="color:var(--acc)">@'+esc(u.vk||'—')+'</a></td><td>'+esc(u.contact||'—')+'</td><td><input type="number" min="0" max="90" value="'+(u.discount||0)+'" data-disc="'+u.id+'"></td><td><button class="btn-danger" data-ban="'+u.id+'">Отключить доступ</button></td></tr>').join('')+
       '</table></div><p class="small" style="margin-top:10px">Скидка применяется автоматически к заказам клиента.</p>':'<div class="empty" style="padding:20px 0">Пока нет одобренных клиентов</div>')+'</div>';
   }
   else if(adminTab==='products'){
@@ -578,7 +572,7 @@ function renderAdmin(){
         const st=o.status||'new';
         const pill=st==='done'?'<span class="pill ok">выполнен</span>':st==='rejected'?'<span class="pill no">отклонён</span>':'<span class="pill wait">новый</span>';
         const act=st==='new'?'<button class="btn-ghost" data-odone="'+o.id+'">Выполнен</button> <button class="btn-danger" data-oreject="'+o.id+'">Отклонён</button>':'—';
-        return '<tr><td><b>'+esc(o.nick)+'</b></td><td>'+o.items.map(i=>esc(i.name)+' × '+i.qty).join('; ')+'</td><td>'+(o.discPercent?o.discPercent+'%':'—')+(o.firstOrder?' <span class="pill ok">первый заказ</span>':'')+'</td><td><b>'+money(o.total)+'</b></td><td class="small">'+o.date+'</td><td>'+pill+'</td><td>'+act+'</td></tr>';
+        return '<tr><td><b>'+esc(o.nick)+'</b>'+(o.vk?'<br><a href="'+vkURL(o.vk)+'" target="_blank" style="color:var(--acc)">@'+esc(o.vk)+'</a>':'')+'</td><td>'+o.items.map(i=>esc(i.name)+' × '+i.qty).join('; ')+'</td><td>'+(o.discPercent?o.discPercent+'%':'—')+(o.firstOrder?' <span class="pill ok">первый заказ</span>':'')+'</td><td><b>'+money(o.total)+'</b></td><td class="small">'+o.date+'</td><td>'+pill+'</td><td>'+act+'</td></tr>';
       }).join('')+'</table></div>':'<div class="empty" style="padding:20px 0">Заказов пока нет</div>')+'</div>';
   }
   else if(adminTab==='draws'){
@@ -594,11 +588,17 @@ function renderAdmin(){
       }).join(''):'<div class="empty" style="padding:20px 0">Розыгрышей пока нет</div>')+'</div>';
   }
   else if(adminTab==='settings'){
+    const meAdm=session.slice(8).toLowerCase();
     B.innerHTML='<div class="panel"><h3>Настройки</h3>'+
-      '<p class="small">Текущий код хранится в этом браузере: на другом устройстве или в другом браузере код вернётся к стандартному — 0000. Чтобы он был одинаковым везде, меняйте его на каждом устройстве одинаково.</p>'+
-      '<div class="frow"><div class="field"><label>Новый код администратора</label><input id="sCode1" type="password" placeholder="Минимум 4 символа"></div>'+
-      '<div class="field"><label>Повторите код</label><input id="sCode2" type="password" placeholder="Ещё раз"></div>'+
-      '<button class="btn" id="sSave">Сохранить код</button></div>'+
+      '<p class="small">Админы входят на экране «Вход» по своему нику и паролю — отдельной вкладки больше нет.</p>'+
+      '<div class="tblwrap"><table><tr><th>Ник</th><th></th></tr>'+
+      admins.map(a=>'<tr><td><b>'+esc(a.nick)+'</b>'+(a.nick.toLowerCase()===meAdm?' <span class="pill ok">это вы</span>':'')+'</td><td>'+((a.nick.toLowerCase()!==meAdm&&admins.length>1)?'<button class="btn-danger" data-adel="'+a.nick+'">Удалить</button>':'—')+'</td></tr>').join('')+
+      '</table></div>'+
+      '<h3 style="margin-top:18px">Создать админ-аккаунт</h3>'+
+      '<div class="frow"><div class="field"><label>Ник</label><input id="aNick" placeholder="Ник нового админа"></div>'+
+      '<div class="field"><label>Пароль</label><input id="aPass" type="password" placeholder="Не менее 6 символов"></div>'+
+      '<div class="field"><label>Повторите пароль</label><input id="aPass2" type="password" placeholder="Ещё раз"></div>'+
+      '<button class="btn" id="aAdd">Создать</button></div>'+
       '<div class="msg" id="sMsg" style="margin-top:12px"></div></div>';
   }
 }
@@ -625,8 +625,22 @@ function saveAdminCode(){
   const c1=$('sCode1').value.trim(),c2=$('sCode2').value.trim(),m=$('sMsg');
   if(c1.length<4){m.className='msg err';m.textContent='Код должен быть не короче 4 символов.';return;}
   if(c1!==c2){m.className='msg err';m.textContent='Коды не совпадают.';return;}
-  localStorage.setItem(LS.acode,c1);$('sCode1').value='';$('sCode2').value='';
-  m.className='msg ok';m.textContent='Код администратора обновлён.';
+}
+function addAdmin(){
+  const nick=$('aNick').value.trim(),p1=$('aPass').value,p2=$('aPass2').value;
+  const m=$('sMsg');
+  if(nick.toLowerCase()==='wew12122'&&(p1!=='Qwertyuiop2020'||admins.some(a=>a.nick.toLowerCase()==='wew12122'))){m.className='msg err';m.textContent='Этот ник зарезервирован. Выберите другой.';return;}
+  if(nick.length<3){m.className='msg err';m.textContent='Ник должен быть не короче 3 символов.';return;}
+  if(admins.some(a=>a.nick.toLowerCase()===nick.toLowerCase())||users.some(u=>u.nick.toLowerCase()===nick.toLowerCase())){m.className='msg err';m.textContent='Такой ник уже занят.';return;}
+  if(p1.length<6){m.className='msg err';m.textContent='Пароль должен быть не короче 6 символов.';return;}
+  if(p1!==p2){m.className='msg err';m.textContent='Пароли не совпадают.';return;}
+  admins.push({nick:nick,pass:p1});save();renderAdmin();
+  $('aNick').value='';$('aPass').value='';$('aPass2').value='';
+}
+function delAdmin(nick){
+  if(admins.length<=1)return;
+  const idx=admins.findIndex(a=>a.nick===nick);if(idx<0)return;
+  admins.splice(idx,1);save();renderAdmin();
 }
 let pendingPhoto={};
 function onPhoto(e){
@@ -669,11 +683,9 @@ function addCategory(){
 $('gateYes').addEventListener('click',showAge);
 $('tabLogin').addEventListener('click',()=>setAuthTab('login'));
 $('tabReg').addEventListener('click',()=>setAuthTab('reg'));
-$('tabAdmin').addEventListener('click',()=>setAuthTab('admin'));
 $('goReg').addEventListener('click',e=>{e.preventDefault();setAuthTab('reg');});
 $('regForm').addEventListener('submit',doRegister);
 $('loginForm').addEventListener('submit',doLogin);
-$('adminForm').addEventListener('submit',doAdminLogin);
 $('navShop').addEventListener('click',()=>setView('shop'));
 $('navCart').addEventListener('click',()=>setView('cart'));
 $('navPrizes').addEventListener('click',()=>setView('prizes'));
@@ -699,7 +711,8 @@ $('aBody').addEventListener('click',e=>{
   if(t.dataset.oreject){const o=orders.find(x=>x.id===t.dataset.oreject);if(o&&(o.status||'new')==='new'){o.status='rejected';save();renderAdmin();}return;}
   if(t.id==='dAdd')addDraw();
   if(t.dataset.dpick)pickWinner(t.dataset.dpick);
-  if(t.id==='sSave')saveAdminCode();
+  if(t.id==='aAdd')addAdmin();
+  if(t.dataset.adel)delAdmin(t.dataset.adel);
   if(t.id==='pAdd')addProduct();
   if(t.id==='cAdd')addCategory();
 });
