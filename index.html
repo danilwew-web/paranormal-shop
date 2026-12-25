@@ -272,7 +272,7 @@ const LS={users:'pn_users',cats:'pn_cats',prods:'pn_prods',orders:'pn_orders',se
 const SEED=2;
 let users=[],cats=[],prods=[],orders=[],draws=[],admins=[],session=null,currCat='all',view='shop',adminTab='requests',authTab='login',drawMsg='',drawMsgType='';
 /* ---------- облако Supabase ---------- */
-const SB={URL:'https://ngmftckdsuogozijcrrf.supabase.co',KEY:'sb_publishable_V3hXdORf-7ZSK6EciY5mEQ_Q7V5AyFK'};
+const SB={URL:'https://ngmftckdsuogozijcrrf.supabase.co',KEY:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5nbWZ0Y2tkc3VvZ296aWpjcnJmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgyMjc0NDAsImV4cCI6MjExMzgwMzQ0MH0.N_QSCruVm8ISQ9qWIF7IM8RnjD_m2NxpzVt9VH8dOJU'};
 let sb=null;
 try{if(typeof supabase!=='undefined'&&SB.URL&&SB.KEY&&!SB.URL.includes('PASTE')&&!SB.KEY.includes('PASTE')){sb=supabase.createClient(SB.URL,SB.KEY);}}catch(e){sb=null;}
 async function cloudPull(){
