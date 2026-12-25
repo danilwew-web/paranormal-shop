@@ -264,12 +264,35 @@ footer{border-top:1px solid var(--line);color:#6a6a6a;font-size:13px;padding:18p
   </div>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 'use strict';
 /* ---------- хранилище ---------- */
 const LS={users:'pn_users',cats:'pn_cats',prods:'pn_prods',orders:'pn_orders',sess:'pn_sess',age:'pn_age',seed:'pn_seedv',banner:'pn_banner',draws:'pn_draws',admins:'pn_admins'};
 const SEED=2;
 let users=[],cats=[],prods=[],orders=[],draws=[],admins=[],session=null,currCat='all',view='shop',adminTab='requests',authTab='login',drawMsg='',drawMsgType='';
+/* ---------- облако Supabase ---------- */
+const SB={URL:'PASTE_SUPABASE_URL',KEY:'PASTE_SUPABASE_ANON_KEY'};
+let sb=null;
+try{if(typeof supabase!=='undefined'&&SB.URL&&SB.KEY&&!SB.URL.includes('PASTE')&&!SB.KEY.includes('PASTE')){sb=supabase.createClient(SB.URL,SB.KEY);}}catch(e){sb=null;}
+async function cloudPull(){
+  if(!sb)return;
+  try{
+    const res=await sb.from('pn_store').select('key,val');
+    if(res.error||!res.data)return;
+    const map={users:users,admins:admins,cats:cats,prods:prods,orders:orders,draws:draws};
+    let ch=false;
+    res.data.forEach(r=>{const k=String(r.key||'').replace('pn_','');const v=r.val;if(k in map&&Array.isArray(v)&&v.length){map[k]=v;ch=true;}});
+    if(ch){
+      users=map.users;admins=map.admins;cats=map.cats;prods=map.prods;orders=map.orders;draws=map.draws;
+      localStorage.setItem(LS.users,JSON.stringify(users));localStorage.setItem(LS.admins,JSON.stringify(admins));localStorage.setItem(LS.cats,JSON.stringify(cats));localStorage.setItem(LS.prods,JSON.stringify(prods));localStorage.setItem(LS.orders,JSON.stringify(orders));localStorage.setItem(LS.draws,JSON.stringify(draws));
+    }
+  }catch(e){}
+}
+function cloudPush(){
+  if(!sb)return;
+  try{sb.from('pn_store').upsert([{key:'pn_users',val:users},{key:'pn_admins',val:admins},{key:'pn_cats',val:cats},{key:'pn_prods',val:prods},{key:'pn_orders',val:orders},{key:'pn_draws',val:draws}]);}catch(e){}
+}
 function load(){
   try{
     users=JSON.parse(localStorage.getItem(LS.users)||'[]');
@@ -283,7 +306,7 @@ function load(){
   }catch(e){users=[];cats=[];prods=[];orders=[];draws=[];admins=[];}
   session=localStorage.getItem(LS.sess);
 }
-function save(){localStorage.setItem(LS.users,JSON.stringify(users));localStorage.setItem(LS.admins,JSON.stringify(admins));localStorage.setItem(LS.cats,JSON.stringify(cats));localStorage.setItem(LS.prods,JSON.stringify(prods));localStorage.setItem(LS.orders,JSON.stringify(orders));localStorage.setItem(LS.draws,JSON.stringify(draws));}
+function save(){localStorage.setItem(LS.users,JSON.stringify(users));localStorage.setItem(LS.admins,JSON.stringify(admins));localStorage.setItem(LS.cats,JSON.stringify(cats));localStorage.setItem(LS.prods,JSON.stringify(prods));localStorage.setItem(LS.orders,JSON.stringify(orders));localStorage.setItem(LS.draws,JSON.stringify(draws));cloudPush();}
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=n=>Number(n).toLocaleString('ru-RU')+' ₽';
@@ -758,6 +781,7 @@ $('bannerHide').addEventListener('click',()=>{localStorage.setItem(LS.banner,'1'
 load();seedIfEmpty();
 if(localStorage.getItem(LS.age)){$('gate').classList.add('hidden');session?enterApp():$('auth').classList.remove('hidden');}
 updateBadge();
+if(sb){cloudPull().then(()=>{seedIfEmpty();updateBadge();if(session)enterApp();});}
 </script>
 </body>
 </html>
