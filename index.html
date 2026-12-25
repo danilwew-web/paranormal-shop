@@ -278,36 +278,49 @@ try{if(typeof supabase!=='undefined'&&SB.URL&&SB.KEY&&!SB.URL.includes('PASTE')&
 const CN={users:'pn_users',admins:'pn_admins',cats:'pn_cats',prods:'pn_prods',orders:'pn_orders',draws:'pn_draws'};
 const getVar=k=>({users:users,admins:admins,cats:cats,prods:prods,orders:orders,draws:draws})[k];
 
-async function cloudPull(){
+function applyRemote(k,v,loud){
+  if(!Array.isArray(v))return;
+  if(JSON.stringify(getVar(k))===JSON.stringify(v))return;
+  if(k==='users')users=v;else if(k==='admins')admins=v;else if(k==='cats')cats=v;else if(k==='prods')prods=v;else if(k==='orders')orders=v;else if(k==='draws')draws=v;
+  prods.forEach(p=>{if(!Number.isFinite(p.stock))p.stock=10;});
+  localStorage.setItem(LS[k],JSON.stringify(v));
+  if(loud){renderChip();updateBadge();if(view==='shop')renderShop();if(view==='cart')renderCart();if(view==='prizes')renderPrizes();if(view==='admin')renderAdmin();}
+}
+async function cloudPull(loud){
   if(!sb)return;
   try{
     for(const k in CN){
       const res=await sb.from(CN[k]).select('val');
       if(res.error){console.warn('чтение '+k+':',res.error.message);continue;}
       if(!res.data||!res.data.length)continue;
-      const v=res.data[0].val;
-      if(Array.isArray(v)&&v.length){
-        if(k==='users')users=v;
-        else if(k==='admins')admins=v;
-        else if(k==='cats')cats=v;
-        else if(k==='prods')prods=v;
-        else if(k==='orders')orders=v;
-        else if(k==='draws')draws=v;
-        localStorage.setItem(LS[k],JSON.stringify(v));
-      }
+      applyRemote(k,res.data[0].val,loud);
     }
   }catch(e){console.warn('cloudPull:',e.message);}
 }
-async function cloudPush(){
+function cloudPush(){
   if(!sb){console.warn('cloudPush: нет подключения к облаку');return;}
   for(const k in CN){
     try{
       const v=getVar(k);
       if(v==null)continue;
-      const r=await sb.from(CN[k]).upsert({id:1,val:v,upd:new Date().toISOString()});
-      if(r.error)console.error('запись '+k+':',r.error.message);
+      sb.from(CN[k]).upsert({id:1,val:v,upd:new Date().toISOString()}).then(r=>{if(r.error)console.error('запись '+k+':',r.error.message);});
     }catch(e){console.error('запись '+k+':',e.message);}
   }
+}
+let watchStarted=false;
+function watchCloud(){
+  if(!sb||watchStarted||typeof sb.channel!=='function')return;
+  watchStarted=true;
+  for(const k in CN){
+    try{
+      sb.channel('rt-'+k).on('postgres_changes',{event:'*',schema:'public',table:CN[k]},p=>{
+        const nv=p&&p.new;
+        if(nv&&Array.isArray(nv.val))applyRemote(k,nv.val,true);
+      }).subscribe();
+    }catch(e){console.warn('подписка '+k+':',e.message);}
+  }
+  setInterval(()=>{if(document.visibilityState==='visible')cloudPull(true);},5000);
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&sb)cloudPull(true);});
 }
 function load(){
   try{
@@ -797,7 +810,7 @@ $('bannerHide').addEventListener('click',()=>{localStorage.setItem(LS.banner,'1'
 load();seedIfEmpty();
 if(localStorage.getItem(LS.age)){$('gate').classList.add('hidden');session?enterApp():$('auth').classList.remove('hidden');}
 updateBadge();
-if(sb){cloudPull().then(()=>{seedIfEmpty();updateBadge();if(session)enterApp();});}
+if(sb){cloudPull(false).then(()=>{seedIfEmpty();updateBadge();if(session)enterApp();watchCloud();});}
 </script>
 </body>
 </html>
