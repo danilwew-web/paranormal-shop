@@ -278,8 +278,10 @@ try{if(typeof supabase!=='undefined'&&SB.URL&&SB.KEY&&!SB.URL.includes('PASTE')&
 const CN={users:'pn_users',admins:'pn_admins',cats:'pn_cats',prods:'pn_prods',orders:'pn_orders',draws:'pn_draws'};
 const getVar=k=>({users:users,admins:admins,cats:cats,prods:prods,orders:orders,draws:draws})[k];
 
+const dirty={};
 function applyRemote(k,v,loud){
   if(!Array.isArray(v))return;
+  if(dirty[k])return;
   if(JSON.stringify(getVar(k))===JSON.stringify(v))return;
   if(k==='users')users=v;else if(k==='admins')admins=v;else if(k==='cats')cats=v;else if(k==='prods')prods=v;else if(k==='orders')orders=v;else if(k==='draws')draws=v;
   prods.forEach(p=>{if(!Number.isFinite(p.stock))p.stock=10;});
@@ -303,8 +305,11 @@ function cloudPush(){
     try{
       const v=getVar(k);
       if(v==null)continue;
-      sb.from(CN[k]).upsert({id:1,val:v,upd:new Date().toISOString()}).then(r=>{if(r.error)console.error('запись '+k+':',r.error.message);});
-    }catch(e){console.error('запись '+k+':',e.message);}
+      sb.from(CN[k]).upsert({id:1,val:v}).then(r=>{
+        if(r.error)console.error('запись '+k+':',r.error.message);
+        dirty[k]=false;
+      });
+    }catch(e){console.error('запись '+k+':',e.message);dirty[k]=false;}
   }
 }
 let watchStarted=false;
@@ -327,7 +332,6 @@ function load(){
     users=JSON.parse(localStorage.getItem(LS.users)||'[]');
     admins=JSON.parse(localStorage.getItem(LS.admins)||'[]');
     orders=JSON.parse(localStorage.getItem(LS.orders)||'[]');
-    if(parseInt(localStorage.getItem(LS.seed)||'0')<SEED){cats=[];prods=[];localStorage.setItem(LS.seed,String(SEED));}
     cats=JSON.parse(localStorage.getItem(LS.cats)||'[]');
     prods=JSON.parse(localStorage.getItem(LS.prods)||'[]');
     draws=JSON.parse(localStorage.getItem(LS.draws)||'[]');
@@ -335,7 +339,7 @@ function load(){
   }catch(e){users=[];cats=[];prods=[];orders=[];draws=[];admins=[];}
   session=localStorage.getItem(LS.sess);
 }
-function save(){localStorage.setItem(LS.users,JSON.stringify(users));localStorage.setItem(LS.admins,JSON.stringify(admins));localStorage.setItem(LS.cats,JSON.stringify(cats));localStorage.setItem(LS.prods,JSON.stringify(prods));localStorage.setItem(LS.orders,JSON.stringify(orders));localStorage.setItem(LS.draws,JSON.stringify(draws));cloudPush();}
+function save(){localStorage.setItem(LS.users,JSON.stringify(users));localStorage.setItem(LS.admins,JSON.stringify(admins));localStorage.setItem(LS.cats,JSON.stringify(cats));localStorage.setItem(LS.prods,JSON.stringify(prods));localStorage.setItem(LS.orders,JSON.stringify(orders));localStorage.setItem(LS.draws,JSON.stringify(draws));for(const k in CN)dirty[k]=true;cloudPush();}
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=n=>Number(n).toLocaleString('ru-RU')+' ₽';
@@ -807,10 +811,11 @@ $('pfModal').addEventListener('click',e=>{if(e.target.id==='pfModal')closeProfil
 $('bannerHide').addEventListener('click',()=>{localStorage.setItem(LS.banner,'1');$('discBanner').classList.add('hidden');});
 
 /* ---------- старт ---------- */
-load();seedIfEmpty();
+load();
 if(localStorage.getItem(LS.age)){$('gate').classList.add('hidden');session?enterApp():$('auth').classList.remove('hidden');}
 updateBadge();
 if(sb){cloudPull(false).then(()=>{seedIfEmpty();updateBadge();if(session)enterApp();watchCloud();});}
+else{seedIfEmpty();if(session)enterApp();}
 </script>
 </body>
 </html>
