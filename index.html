@@ -272,7 +272,7 @@ const LS={users:'pn_users',cats:'pn_cats',prods:'pn_prods',orders:'pn_orders',se
 const SEED=2;
 let users=[],cats=[],prods=[],orders=[],draws=[],admins=[],session=null,currCat='all',view='shop',adminTab='requests',authTab='login',drawMsg='',drawMsgType='';
 /* ---------- облако Supabase ---------- */
-const SB={URL:'PASTE_SUPABASE_URL',KEY:'PASTE_SUPABASE_ANON_KEY'};
+const SB={URL:'https://ngmftckdsuogozijcrrf.supabase.co',KEY:'sb_publishable_V3hXdORf-7ZSK6EciY5mEQ_Q7V5AyFK'};
 let sb=null;
 try{if(typeof supabase!=='undefined'&&SB.URL&&SB.KEY&&!SB.URL.includes('PASTE')&&!SB.KEY.includes('PASTE')){sb=supabase.createClient(SB.URL,SB.KEY);}}catch(e){sb=null;}
 async function cloudPull(){
