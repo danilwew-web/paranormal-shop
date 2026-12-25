@@ -275,23 +275,36 @@ let users=[],cats=[],prods=[],orders=[],draws=[],admins=[],session=null,currCat=
 const SB={URL:'https://ngmftckdsuogozijcrrf.supabase.co',KEY:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5nbWZ0Y2tkc3VvZ296aWpjcnJmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgyMjc0NDAsImV4cCI6MjExMzgwMzQ0MH0.N_QSCruVm8ISQ9qWIF7IM8RnjD_m2NxpzVt9VH8dOJU'};
 let sb=null;
 try{if(typeof supabase!=='undefined'&&SB.URL&&SB.KEY&&!SB.URL.includes('PASTE')&&!SB.KEY.includes('PASTE')){sb=supabase.createClient(SB.URL,SB.KEY);}}catch(e){sb=null;}
+const CN={users:'pn_users',admins:'pn_admins',cats:'pn_cats',prods:'pn_prods',orders:'pn_orders',draws:'pn_draws'};
+const getVar=k=>({users:users,admins:admins,cats:cats,prods:prods,orders:orders,draws:draws})[k];
 async function cloudPull(){
   if(!sb)return;
   try{
-    const res=await sb.from('pn_store').select('key,val');
-    if(res.error||!res.data)return;
-    const map={users:users,admins:admins,cats:cats,prods:prods,orders:orders,draws:draws};
-    let ch=false;
-    res.data.forEach(r=>{const k=String(r.key||'').replace('pn_','');const v=r.val;if(k in map&&Array.isArray(v)&&v.length){map[k]=v;ch=true;}});
-    if(ch){
-      users=map.users;admins=map.admins;cats=map.cats;prods=map.prods;orders=map.orders;draws=map.draws;
-      localStorage.setItem(LS.users,JSON.stringify(users));localStorage.setItem(LS.admins,JSON.stringify(admins));localStorage.setItem(LS.cats,JSON.stringify(cats));localStorage.setItem(LS.prods,JSON.stringify(prods));localStorage.setItem(LS.orders,JSON.stringify(orders));localStorage.setItem(LS.draws,JSON.stringify(draws));
+    for(const k in CN){
+      const res=await sb.from(CN[k]).select('val');
+      if(res.error||!res.data||!res.data.length)continue;
+      const v=res.data[0].val;
+      if(Array.isArray(v)&&v.length){
+        if(k==='users')users=v;
+        else if(k==='admins')admins=v;
+        else if(k==='cats')cats=v;
+        else if(k==='prods')prods=v;
+        else if(k==='orders')orders=v;
+        else if(k==='draws')draws=v;
+        localStorage.setItem(LS[k],JSON.stringify(v));
+      }
     }
   }catch(e){}
 }
 function cloudPush(){
   if(!sb)return;
-  try{sb.from('pn_store').upsert([{key:'pn_users',val:users},{key:'pn_admins',val:admins},{key:'pn_cats',val:cats},{key:'pn_prods',val:prods},{key:'pn_orders',val:orders},{key:'pn_draws',val:draws}]);}catch(e){}
+  try{
+    for(const k in CN){
+      sb.from(CN[k]).upsert({id:1,val:getVar(k),upd:new Date().toISOString()});
+    }
+  }catch(e){}
+}
+
 }
 function load(){
   try{
