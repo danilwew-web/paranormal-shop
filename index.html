@@ -277,6 +277,7 @@ let sb=null;
 try{if(typeof supabase!=='undefined'&&SB.URL&&SB.KEY&&!SB.URL.includes('PASTE')&&!SB.KEY.includes('PASTE')){sb=supabase.createClient(SB.URL,SB.KEY);}}catch(e){sb=null;}
 const CN={users:'pn_users',admins:'pn_admins',cats:'pn_cats',prods:'pn_prods',orders:'pn_orders',draws:'pn_draws'};
 const getVar=k=>({users:users,admins:admins,cats:cats,prods:prods,orders:orders,draws:draws})[k];
+
 async function cloudPull(){
   if(!sb)return;
   try{
@@ -303,8 +304,6 @@ function cloudPush(){
       sb.from(CN[k]).upsert({id:1,val:getVar(k),upd:new Date().toISOString()});
     }
   }catch(e){}
-}
-
 }
 function load(){
   try{
