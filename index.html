@@ -181,6 +181,7 @@ footer{border-top:1px solid var(--line);color:#6a6a6a;font-size:13px;padding:18p
       <div class="field"><label>Юз VK</label><input id="rgVk" placeholder="@ваш_ник" required></div>
       <div class="field"><label>Пароль</label><input id="rgPass" type="password" placeholder="Не менее 4 символов" required></div>
       <div class="field"><label>Откуда узнали про магазин</label><input id="rgSource" placeholder="Например: реклама в VK или от друга" required></div>
+      <div class="field"><label>Реферальный код (если есть)</label><input id="rgRef" placeholder="PN-XXXX — необязательно"></div>
       <button class="btn" style="width:100%">Подать заявку на вход</button>
       <p class="small" style="margin-top:14px;text-align:center">Заявка попадает к администратору — он её одобряет или отклоняет.</p>
     </form>
@@ -232,6 +233,7 @@ footer{border-top:1px solid var(--line);color:#6a6a6a;font-size:13px;padding:18p
     <div class="atabs" id="aTabs">
       <button data-t="requests" class="on">Заявки</button>
       <button data-t="clients">Клиенты и скидки</button>
+      <button data-t="refs">Рефералы</button>
       <button data-t="products">Товары</button>
       <button data-t="cats">Категории</button>
       <button data-t="orders">Заказы</button>
@@ -259,6 +261,7 @@ footer{border-top:1px solid var(--line);color:#6a6a6a;font-size:13px;padding:18p
     </div>
     <div class="field"><label>Юз в VK или Telegram</label><input id="pfContact" placeholder="@username или ссылка на профиль"></div>
     <button class="btn" id="pfSave" style="width:100%">Сохранить контакт</button>
+    <div id="pfRef" style="margin-top:14px"></div>
     <div class="msg hidden" id="pfMsg" style="margin-top:12px"></div>
     <button class="btn-ghost" id="pfClose" style="width:100%;margin-top:12px">Закрыть</button>
   </div>
@@ -283,7 +286,8 @@ function applyRemote(k,v,loud){
   if(!Array.isArray(v))return;
   if(dirty[k])return;
   if(JSON.stringify(getVar(k))===JSON.stringify(v))return;
-  if(k==='users')users=v;else if(k==='admins')admins=v;else if(k==='cats')cats=v;else if(k==='prods')prods=v;else if(k==='orders')orders=v;else if(k==='draws')draws=v;
+  if(k==='users'){const old={};users.forEach(u=>{if(u.ref||u.refBy)old[u.id]={ref:u.ref,refBy:u.refBy};});v.forEach(u=>{const o=old[u.id];if(o){if(!u.ref&&o.ref)u.ref=o.ref;if(!u.refBy&&o.refBy)u.refBy=o.refBy;}});users=v;}
+  else if(k==='admins')admins=v;else if(k==='cats')cats=v;else if(k==='prods')prods=v;else if(k==='orders')orders=v;else if(k==='draws')draws=v;
   prods.forEach(p=>{if(!Number.isFinite(p.stock))p.stock=10;});
   localStorage.setItem(LS[k],JSON.stringify(v));
   if(loud){renderChip();updateBadge();if(view==='shop')renderShop();if(view==='cart')renderCart();if(view==='prizes')renderPrizes();if(view==='admin')renderAdmin();}
@@ -343,6 +347,27 @@ function save(){localStorage.setItem(LS.users,JSON.stringify(users));localStorag
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=n=>Number(n).toLocaleString('ru-RU')+' ₽';
+
+/* ---------- реферальная программа ---------- */
+function genCode(){
+  const abc='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let c;
+  do{c='PN-';for(let i=0;i<4;i++)c+=abc[Math.floor(Math.random()*abc.length)];}while(users.some(u=>u.ref===c));
+  return c;
+}
+function ensureRefs(){
+  let ch=false;
+  users.forEach(u=>{if(u.status==='approved'&&!u.ref){u.ref=genCode();ch=true;}});
+  return ch;
+}
+function invitedOf(u){return u.ref?users.filter(x=>x.status!=='pending'&&x.refBy===u.ref):[];}
+function histTable(nick){
+  const list=orders.filter(o=>o.nick===nick);
+  if(!list.length)return '<p class="small">Заказов пока нет.</p>';
+  return '<div class="tblwrap"><table><tr><th>Дата</th><th>Товары</th><th>Сумма</th><th>Статус</th></tr>'+
+    list.map(o=>'<tr><td>'+esc(o.date)+'</td><td>'+o.items.map(i=>esc(i.name)+' × '+i.qty).join(', ')+'</td><td>'+money(o.total)+'</td><td>'+
+    ((o.status||'new')==='done'?'выполнен':(o.status||'new')==='rejected'?'отклонён':'новый')+'</td></tr>').join('')+'</table></div>';
+}
+let histOpen=null;
 
 /* ---------- дефолтные категории и товары ---------- */
 function svgIcon(name,accent){
@@ -411,6 +436,11 @@ function doRegister(e){
   if(!vk){authMsg('Укажите ваш юз VK (например @ivan).',1);return;}
   if(pass.length<4){authMsg('Пароль должен быть не короче 4 символов.',1);return;}
   const src=$('rgSource').value.trim();
+  const refIn=($('rgRef').value||'').trim().toUpperCase();
+  if(refIn){
+    const host=users.find(x=>x.ref===refIn&&x.status==='approved');
+    if(!host){authMsg('Такого реферального кода нет — проверьте написание или оставьте поле пустым.',1);return;}
+  }
   if(users.some(u=>u.nick.toLowerCase()===nick.toLowerCase())){authMsg('Такой ник уже занят.',1);return;}
   if(admins.some(a=>a.nick.toLowerCase()===nick.toLowerCase())){authMsg('Этот ник зарезервирован. Выберите другой.',1);return;}
   if(users.some(u=>u.vk===vk)){
@@ -420,7 +450,7 @@ function doRegister(e){
     else authMsg('На эту страницу VK уже зарегистрирован аккаунт. Один аккаунт на страницу VK.',1);
     return;
   }
-  users.push({id:uid(),nick:nick,vk:vk,pass:pass,status:'pending',discount:0,source:src});
+  users.push({id:uid(),nick:nick,vk:vk,pass:pass,status:'pending',discount:0,source:src,refBy:refIn||''});
   save();
   $('regForm').reset();
   $('authMsg').innerHTML='<div class="auth-note">Заявка отправлена! Администратор одобрит её — после этого войдите по нику и паролю на вкладке «Вход».</div>';
@@ -594,9 +624,27 @@ function renderAdmin(){
   }
   else if(adminTab==='clients'){
     const approved=users.filter(u=>u.status==='approved');
-    B.innerHTML='<div class="panel"><h3>Клиенты и персональные скидки</h3>'+(approved.length?'<div class="tblwrap"><table><tr><th>Клиент</th><th>Страница VK</th><th>Контакт для связи</th><th>Скидка, %</th><th>Статус</th></tr>'+
-      approved.map(u=>'<tr><td>'+(u.avatar?'<img class="tava" src="'+u.avatar+'">':'')+'<b>'+esc(u.nick)+'</b></td><td><a href="'+vkURL(u.vk)+'" target="_blank" style="color:var(--acc)">@'+esc(u.vk||'—')+'</a></td><td>'+esc(u.contact||'—')+'</td><td><input type="number" min="0" max="90" value="'+(u.discount||0)+'" data-disc="'+u.id+'"></td><td><button class="btn-danger" data-ban="'+u.id+'">Отключить доступ</button></td></tr>').join('')+
+    B.innerHTML='<div class="panel"><h3>Клиенты и персональные скидки</h3>'+(approved.length?'<div class="tblwrap"><table><tr><th>Клиент</th><th>Страница VK</th><th>Контакт для связи</th><th>Реф. код</th><th>Привёл</th><th>Скидка, %</th><th>История</th><th></th></tr>'+
+      approved.map(u=>'<tr><td>'+(u.avatar?'<img class="tava" src="'+u.avatar+'">':'')+'<b>'+esc(u.nick)+'</b></td><td><a href="'+vkURL(u.vk)+'" target="_blank" style="color:var(--acc)">@'+esc(u.vk||'—')+'</a></td><td>'+esc(u.contact||'—')+'</td><td>'+esc(u.ref||'—')+'</td><td>'+invitedOf(u).length+'</td><td><input type="number" min="0" max="90" value="'+(u.discount||0)+'" data-disc="'+u.id+'"></td><td><button class="btn-ghost" data-hist="'+u.id+'">'+(histOpen===u.id?'Скрыть':'История')+'</button></td><td><button class="btn-danger" data-ban="'+u.id+'">Отключить доступ</button></td></tr>'+
+      (histOpen===u.id?'<tr><td colspan="8"><b>История покупок: '+esc(u.nick)+'</b>'+histTable(u.nick)+'</td></tr>':'')).join('')+
       '</table></div><p class="small" style="margin-top:10px">Скидка применяется автоматически к заказам клиента.</p>':'<div class="empty" style="padding:20px 0">Пока нет одобренных клиентов</div>')+'</div>';
+  }
+  else if(adminTab==='refs'){
+    const appr=users.filter(u=>u.status==='approved');
+    const spent=nick=>orders.filter(o=>o.nick===nick&&(o.status||'new')!=='rejected').reduce((s,o)=>s+(o.total||0),0);
+    let html='<div class="panel"><h3>Реферальная программа</h3>';
+    if(!appr.length)html+='<div class="empty" style="padding:20px 0">Пока нет одобренных клиентов</div>';
+    else{
+      html+='<div class="tblwrap"><table><tr><th>Клиент</th><th>Его код</th><th>Приглашён по коду</th><th>Привёл</th><th>Купил на сумму</th><th></th></tr>'+
+        appr.map(u=>{
+          const inv=invitedOf(u);
+          const host=u.refBy?(users.find(x=>x.ref===u.refBy)||{}).nick||'код '+u.refBy:'—';
+          return '<tr><td><b>'+esc(u.nick)+'</b></td><td>'+esc(u.ref||'—')+'</td><td>'+esc(host)+'</td><td>'+inv.length+'</td><td>'+money(spent(u.nick))+'</td><td><button class="btn-ghost" data-hist="'+u.id+'">'+(histOpen===u.id?'Скрыть':'Показать')+'</button></td></tr>'+
+            (histOpen===u.id?'<tr><td colspan="6"><b>Приглашённые ('+inv.length+'): </b>'+(inv.length?inv.map(x=>esc(x.nick)).join(', '):'—')+'<br><br><b>История покупок: '+esc(u.nick)+'</b>'+histTable(u.nick)+'</td></tr>':'');
+        }).join('')+'</table></div>';
+    }
+    html+='<p class="small" style="margin-top:10px">Код выдаётся клиенту автоматически при одобрении заявки и виден ему в профиле.</p></div>';
+    B.innerHTML=html;
   }
   else if(adminTab==='products'){
     B.innerHTML='<div class="panel"><h3>Добавить товар</h3><div class="msg" id="pMsg"></div>'+
@@ -756,7 +804,8 @@ $('cartBody').addEventListener('click',e=>{
 $('aTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){adminTab=b.dataset.t;renderAdmin();}});
 $('aBody').addEventListener('click',e=>{
   const t=e.target;
-  if(t.dataset.approve){const u=users.find(x=>x.id===t.dataset.approve);if(u)u.status='approved';save();renderAdmin();return;}
+  if(t.dataset.approve){const u=users.find(x=>x.id===t.dataset.approve);if(u){u.status='approved';ensureRefs();}save();renderAdmin();return;}
+  if(t.dataset.hist){histOpen=histOpen===t.dataset.hist?null:t.dataset.hist;renderAdmin();return;}
   if(t.dataset.reject){const u=users.find(x=>x.id===t.dataset.reject);if(u)u.status='rejected';save();renderAdmin();return;}
   if(t.dataset.ban){const u=users.find(x=>x.id===t.dataset.ban);if(u)u.status='pending';save();renderAdmin();return;}
   if(t.dataset.psave){const p=prods.find(x=>x.id===t.dataset.psave);if(p){const r=t.closest('tr');p.name=r.querySelector('[data-pn]').value.trim()||p.name;p.price=Number(r.querySelector('[data-pp]').value)||p.price;p.stock=Math.max(0,Math.floor(Number(r.querySelector('[data-pstock]').value)||0));save();renderAdmin();}return;}
@@ -782,6 +831,11 @@ function openProfile(){
   if(u.avatar){$('pfAvaImg').src=u.avatar;$('pfAvaImg').classList.remove('hidden');$('pfAvaEmpty').classList.add('hidden');}
   else{$('pfAvaImg').classList.add('hidden');$('pfAvaEmpty').classList.remove('hidden');}
   $('pfContact').value=u.contact||'';
+  const inv=u.ref?users.filter(x=>x.status!=='pending'&&x.refBy===u.ref):[];
+  $('pfRef').innerHTML='<h4>Ваш реферальный код: <b>'+esc(u.ref||'—')+'</b></h4>'+
+    '<p class="small">Дайте его другу — он введёт его при регистрации, и он будет считаться вашим приглашённым.</p>'+
+    '<p class="small">Приглашено: <b>'+inv.length+'</b>'+(inv.length?' — '+inv.map(x=>esc(x.nick)).join(', '):'')+'</p>'+
+    '<h4 style="margin-top:12px">Мои заказы</h4>'+histTable(u.nick);
 }
 function closeProfile(){$('pfModal').classList.add('hidden');}
 function upAvatar(e){
@@ -814,8 +868,8 @@ $('bannerHide').addEventListener('click',()=>{localStorage.setItem(LS.banner,'1'
 load();
 if(localStorage.getItem(LS.age)){$('gate').classList.add('hidden');session?enterApp():$('auth').classList.remove('hidden');}
 updateBadge();
-if(sb){cloudPull(false).then(()=>{seedIfEmpty();updateBadge();if(session)enterApp();watchCloud();});}
-else{seedIfEmpty();if(session)enterApp();}
+if(sb){cloudPull(false).then(()=>{if(ensureRefs())cloudPush();seedIfEmpty();updateBadge();if(session)enterApp();watchCloud();});}
+else{if(ensureRefs())save();seedIfEmpty();if(session)enterApp();}
 </script>
 </body>
 </html>
