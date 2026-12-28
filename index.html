@@ -130,14 +130,27 @@ async function pullOne(k){
  if(r.error){console.error('чтение '+k+':',r.error.message);return false}
  if(r.data&&Array.isArray(r.data.val)){
   if(dirty[k])return false;
-  if(r.data.upd&&lastUpd[k]===r.data.upd)return false;
-  lastUpd[k]=r.data.upd;D[k]=r.data.val;save(k);return true;
+  if(JSON.stringify(r.data.val)===JSON.stringify(D[k]))return false;
+  lastUpd[k]=r.data.upd||'';D[k]=r.data.val;save(k);return true;
  }
  return false;
 }
+let pendingRender=false;
+function isTyping(){
+ const el=document.activeElement;
+ return !!el&&((el.tagName==='INPUT'&&el.type!=='checkbox'&&el.type!=='radio')||el.tagName==='TEXTAREA');
+}
+function maybeRender(){
+ if(isTyping()){pendingRender=true;return}
+ pendingRender=false;render();
+}
+document.addEventListener('blur',function(e){
+ const t=e.target;
+ if(pendingRender&&t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'))maybeRender();
+},true);
 async function cloudPull(){
  const rs=await Promise.all(Object.keys(CN).map(k=>pullOne(k)));
- if(rs.some(x=>x))render();
+ if(rs.some(x=>x))maybeRender();
 }
 async function cloudPush(k){
  if(!sb)return;
@@ -308,14 +321,16 @@ function checkout(){
 
 /* ---------- вёрстка ---------- */
 function navHtml(u,ad){
- if(!u&&!ad)return '<span class="navl'+(view.page==='msg'?' on':'')+'" onclick="view={page:\'msg\'};render()">Связь с админом</span>'
- +'<span class="navl'+(view.page==='auth'?' on':'')+'" onclick="view={page:\'auth\'};render()">Войти</span>';
  let s='';
- s+='<span class="navl'+((view.page==='cats'||view.page==='cat')?' on':'')+'" onclick="goHome()">Каталог</span>';
- s+='<span class="navl'+(view.page==='cart'?' on':'')+'" onclick="view={page:\'cart\'};render()">Корзина<span class="badge">'+cartCount()+'</span></span>';
- if(ad)s+='<span class="navl'+(view.page==='admin'?' on':'')+'" onclick="view={page:\'admin\'};render()">Админка</span>';
- if(u||ad)s+=(u?'<span class="mut">'+esc(u.nick)+'</span>':'')+'<span class="navl" onclick="logout()">Выйти</span>';
- else s+='<span class="navl'+(view.page==='auth'?' on':'')+'" onclick="view={page:\'auth\'};render()">Войти</span>';
+ s+='<span class="navl'+(view.page==='msg'?' on':'')+'" onclick="view={page:\'msg\'};render()">Связь с админом</span>';
+ if(u||ad){
+  s+='<span class="navl'+((view.page==='cats'||view.page==='cat')?' on':'')+'" onclick="goHome()">Каталог</span>';
+  s+='<span class="navl'+(view.page==='cart'?' on':'')+'" onclick="view={page:\'cart\'};render()">Корзина<span class="badge">'+cartCount()+'</span></span>';
+  if(ad)s+='<span class="navl'+(view.page==='admin'?' on':'')+'" onclick="view={page:\'admin\'};render()">Админка</span>';
+  s+=(u?'<span class="mut">'+esc(u.nick)+'</span>':'')+'<span class="navl" onclick="logout()">Выйти</span>';
+ }else{
+  s+='<span class="navl'+(view.page==='auth'?' on':'')+'" onclick="view={page:\'auth\'};render()">Войти</span>';
+ }
  return s;
 }
 function catIcon(){
