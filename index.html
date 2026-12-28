@@ -182,7 +182,7 @@ function vCat(){
       h+='<b>'+esc(p.n)+'</b><br>';
       if(p.d>0)h+='<span class="old">'+p.p+' ₽</span> ';
       h+='<b>'+pr+' ₽</b> <span class="badge">'+(has?('в наличии: '+p.q):'нет в наличии')+'</span><br><br>';
-      h+='<button '+(has&&!DB.set.open?'disabled':'')+' onclick="addCart('+p.id+')">'+(DB.set.open?'В корзину':'Закрыто')+'</button>';
+      h+='<button '+(DB.set.open&&has?'':'disabled')+' onclick="addCart('+p.id+')">'+(DB.set.open?(has?'В корзину':'Нет в наличии'):'Закрыто')+'</button>';
       h+='</div>';
     });
     if(!ps.length)h+='<div class="card" style="color:#8b7fb0">Товаров в категории пока нет</div>';
@@ -209,6 +209,16 @@ function vCart(){
   h+='<button '+(DB.set.open?'':'disabled')+' onclick="placeOrder()">'+(DB.set.open?'Оформить заявку':'Магазин закрыт')+'</button>';
   return h+'</div>';
 }
+function addCart(pid){
+  if(!DB.set.open){alert('Магазин закрыт — заказы временно не принимаются');return}
+  const p=DB.prods.find(x=>x.id===pid);
+  if(!p){alert('Товар не найден');return}
+  if(!p.q||p.q<1){alert('«'+p.n+'»: нет в наличии');return}
+  const cur=cart[pid]||0;
+  if(cur+1>p.q){alert('«'+p.n+'»: доступно только '+p.q+' шт');return}
+  cart[pid]=cur+1;render();
+}
+function decCart(pid){const cur=cart[pid]||0;if(cur<=1)delete cart[pid];else cart[pid]=cur-1;render()}
 function rmCart(pid){delete cart[pid];render()}
 async function placeOrder(){
   if(!DB.set.open){alert('Магазин закрыт — заказы временно не принимаются');return}
