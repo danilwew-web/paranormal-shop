@@ -115,7 +115,7 @@ body.t-dark .toast{background:#475569}
 <footer id="syncinfo" hidden></footer>
 <script>
 /* ====== НАСТРОЙКИ: вставьте сюда свои URL и ключ Supabase ====== */
-const SB={URL:'https://ngmftckdsuogozijcrrf.supabase.co',KEY:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5nbWZ0Y2tkc3VvZ296aWpjcnJmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgyMjc0NDAsImV4cCI6MjExMzgwMzQ0MH0.N_QSCruVm8ISQ9qWIF7IM8RnjD_m2NxpzVt9VH8dOJU'};
+const SB={URL:'https://ngmftckdsuogozijcrrf.supabase.co',KEY:'JhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5nbWZ0Y2tkc3VvZ296aWpjcnJmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgyMjc0NDAsImV4cCI6MjExMzgwMzQ0MH0.N_QSCruVm8ISQ9qWIF7IM8RnjD_m2NxpzVt9VH8dOJU'};
 
 const H=()=>({apikey:SB.KEY,Authorization:'Bearer '+SB.KEY,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates'});
 let DB={users:[],admins:[],cats:[],prods:[],orders:[],draws:[],msgs:[],set:{open:true}},DBS='';
@@ -126,6 +126,7 @@ if(me&&me.type==='c'){page='cat'}else if(me&&me.type==='a'){page='admin'}
 
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
 function gv(id){const e=document.getElementById(id);return e?e.value.trim():''}
+async function hp(s){const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('pn#'+s));return [...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,'0')).join('')}
 function fmt(iso){try{const d=new Date(iso);return d.toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}catch(e){return ''}}
 function priceOf(p){return p.d>0?Math.round(p.p*(1-p.d/100)):p.p}
 function ls(){try{localStorage.setItem('pn_me',JSON.stringify(me))}catch(e){}}
@@ -166,7 +167,7 @@ async function sync(){
 async function seed(){
   seeded=true;
   try{
-    if(!DB.admins.length)await save('pn_admins',Date.now(),{n:'wew12122',pw:'Qwertyuiop2020'});
+    if(!DB.admins.length)await save('pn_admins',Date.now(),{n:'wew12122',pw:await hp('Qwertyuiop2020')});
     if(!DB.cats.some(c=>c.id===1))await save('pn_cats',1,{n:'Новинки'});
     if(!DB.set||DB.set.open===undefined)await save('pn_msgs',0,{set:{open:true,th:'std'}});
   }catch(e){}
@@ -225,21 +226,23 @@ function vLogin(){
   +'<div style="margin-top:10px"><button onclick="doReg()">Отправить заявку</button></div>'
   +'<p style="color:#8b7fb0">После регистрации дождитесь одобрения администратора, затем войдите.</p></div>';
 }
-function doLogin(){
+async function doLogin(){
   const n=gv('li_n'),p=gv('li_p');
   if(!n||!p){alert('Введите ник и пароль');return}
-  const a=DB.admins.find(x=>x.n===n&&x.pw===p);
-  if(a){me={type:'a',n:a.n};ls();page='admin';render();sync();return}
-  const u=DB.users.find(x=>x.n===n&&x.pw===p);
-  if(u&&u.st==='ok'){me={type:'c',id:u.id,n:u.n,vk:u.vk||''};ls();page='cat';render();return}
+  const h=await hp(p);
+  const a=DB.admins.find(x=>x.n===n&&(x.pw===h||x.pw===p));
+  if(a){me={type:'a',n:a.n};ls();page='admin';render();sync();if(a.pw!==h){a.pw=h;save('pn_admins',a.id,a).catch(()=>{})};return}
+  const u=DB.users.find(x=>x.n===n&&(x.pw===h||x.pw===p));
+  if(u&&u.st==='ok'){me={type:'c',id:u.id,n:u.n,vk:u.vk||''};ls();page='cat';render();if(u.pw!==h){u.pw=h;save('pn_users',u.id,u).catch(()=>{})};return}
   if(u&&u.st==='pend'){alert('Заявка ещё не одобрена администратором');return}
   alert('Неверный логин или пароль');
 }
-function doReg(){
+async function doReg(){
   const n=gv('rg_n'),vk=gv('rg_vk'),src=gv('rg_src'),p=gv('rg_p');
   if(!n||!vk||!src||!p){alert('Заполните все поля, включая Юз VK и откуда узнали');return}
   if(DB.users.some(u=>u.n===n)){alert('Такой ник уже занят');return}
-  save('pn_users',Date.now(),{n:n,vk:vk,src:src,pw:p,st:'pend'}).then(()=>{page='login';render();alert('Заявка отправлена! Ждите одобрения администратора')}).catch(e=>alert('Не удалось отправить: '+e.message));
+  const h=await hp(p);
+  save('pn_users',Date.now(),{n:n,vk:vk,src:src,pw:h,st:'pend'}).then(()=>{page='login';render();alert('Заявка отправлена! Ждите одобрения администратора')}).catch(e=>alert('Не удалось отправить: '+e.message));
 }
 
 /* ====== КАТАЛОГ ====== */
@@ -613,9 +616,9 @@ function admAdmins(){
   h+='<div class="card"><b>Сменить свой пароль</b><div class="row"><input id="cp_p" type="password" placeholder="Новый пароль"><button onclick="chPass()">Сменить</button></div></div>';
   return h;
 }
-async function addAdmin(){const n=gv('na_n'),p=gv('na_p');if(!n||!p){alert('Введите ник и пароль');return}if(DB.admins.some(a=>a.n===n)){alert('Такой админ уже есть');return}await save('pn_admins',Date.now(),{n:n,pw:p})}
+async function addAdmin(){const n=gv('na_n'),p=gv('na_p');if(!n||!p){alert('Введите ник и пароль');return}if(DB.admins.some(a=>a.n===n)){alert('Такой админ уже есть');return}const h=await hp(p);await save('pn_admins',Date.now(),{n:n,pw:h})}
 function delAdmin(id){if(confirm('Удалить админа?'))del('pn_admins',id)}
-async function chPass(){const p=gv('cp_p');if(!p){alert('Введите новый пароль');return}const a=DB.admins.find(x=>x.n===me.n);if(a){a.pw=p;await save('pn_admins',a.id,a);alert('Пароль изменён')}}
+async function chPass(){const p=gv('cp_p');if(!p){alert('Введите новый пароль');return}const a=DB.admins.find(x=>x.n===me.n);if(a){a.pw=await hp(p);await save('pn_admins',a.id,a);alert('Пароль изменён')}}
 function admSet(){
   const cur=(DB.set&&DB.set.th)||'std';
   return '<h2>Настройки</h2><div class="card"><p>Статус магазина: <b>'+(DB.set.open?'ОТКРЫТ':'ЗАКРЫТ')+'</b></p>'
