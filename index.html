@@ -114,11 +114,13 @@ function hdr(){
   if(me&&me.type==='c'){
     b+='<button class="sec" onclick="go(\'cat\')">Каталог</button>';
     b+='<button class="sec" onclick="go(\'cart\')">Корзина'+(Object.keys(cart).length?(' ('+Object.keys(cart).length+')'):'')+'</button>';
+    b+='<button class="sec" onclick="go(\'my\')">Мои заказы</button>';
     b+='<button class="sec" onclick="go(\'draw\')">Розыгрыш</button>';
     b+='<button class="sec" onclick="logout()">Выйти</button>';
   }else if(me&&me.type==='a'){
     b+='<button class="sec" onclick="go(\'cat\')">Каталог</button>';
     b+='<button class="sec" onclick="go(\'cart\')">Корзина'+(Object.keys(cart).length?(' ('+Object.keys(cart).length+')'):'')+'</button>';
+    b+='<button class="sec" onclick="go(\'my\')">Мои заказы</button>';
     b+='<button onclick="go(\'admin\')">Админка</button>';
     b+='<button class="sec" onclick="logout()">Выйти</button>';
   }else{
@@ -136,6 +138,7 @@ function renderBody(el){
   else if(page==='cart')h=vCart();
   else if(page==='msgs')h=vMsgs();
   else if(page==='draw')h=vDraw();
+  else if(page==='my')h=vMy();
   else if(page==='admin')h=me&&me.type==='a'?vAdmin():vLogin();
   else h=vLogin();
   el.innerHTML=h;
@@ -233,14 +236,47 @@ async function placeOrder(){
   for(const it of its){const p=DB.prods.find(x=>x.id===it.pid);if(p&&p.q<it.q){alert('«'+p.n+'»: доступно только '+p.q+' шт');return}}
   const total=its.reduce((s,i)=>s+i.p*i.q,0);
   const vk=me.type==='a'?'админ':((DB.users.find(x=>x.id===me.id)||{}).vk||'');
-  const o={u:me.n,vk:vk,items:its,total:total,st:'новый',ts:new Date().toISOString()};
+  const num=DB.orders.reduce((m,o)=>Math.max(m,o.num||0),0)+1;
+  const o={num:num,u:me.n,uid:me.id,vk:vk,items:its,total:total,st:'новый',ts:new Date().toISOString()};
   for(const it of its){const p=DB.prods.find(x=>x.id===it.pid);if(p){p.q=Math.max(0,p.q-it.q);await save('pn_prods',p.id,p)}}
   cart={};
   await save('pn_orders',Date.now(),o);
-  alert('Заявка отправлена! Админ свяжется с вами по VK');
+  alert('Заявка № '+num+' отправлена! Админ свяжется с вами по VK');
   page='cat';render();
 }
 
+/* ====== НОМЕРА ЗАКАЗОВ ====== */
+function ordNums(){
+  const m={};let c=0;
+  [...DB.orders].sort((a,b)=>a.id-b.id).forEach(o=>{if(o.num)c=Math.max(c,o.num)});
+  [...DB.orders].sort((a,b)=>a.id-b.id).forEach(o=>{if(o.num)m[o.id]=o.num;else m[o.id]=++c});
+  return m;
+}
+const stCol={ 'новый':'#c9b8f0','в работе':'#f0c674','выполнен':'#9fd6a0','отменён':'#f09090' };
+/* ====== МОИ ЗАКАЗЫ (клиент) ====== */
+let myOpen=null;
+function vMy(){
+  if(!me)return vLogin();
+  const m=ordNums();
+  const os=[...DB.orders].filter(o=>o.u===me.n||(o.uid&&me.id&&o.uid===me.id)).sort((a,b)=>b.id-a.id);
+  let h='<div class="card"><h2>Мои заказы</h2>';
+  if(!os.length){h+='<p style="color:#8b7fb0">Заказов пока нет. Оформите заявку в каталоге — она появится здесь.</p>';return h+'</div>'}
+  h+='<table><tr><th>№</th><th>Дата</th><th>Состав</th><th>Сумма</th><th>Статус</th></tr>';
+  os.forEach(o=>{
+    h+='<tr><td><b>№'+(m[o.id]||'—')+'</b></td><td>'+esc(fmt(o.ts))+'</td>'
+    +'<td><button class="sec" onclick="viewMy('+o.id+')">Состав'+(myOpen===o.id?' ▲':' ▾')+'</button></td>'
+    +'<td>'+(o.total||0)+' ₽</td>'
+    +'<td style="color:'+(stCol[o.st]||'#c9b8f0')+'"><b>'+esc(o.st||'новый')+'</b></td></tr>';
+    if(myOpen===o.id){
+      h+='<tr><td colspan="5" style="background:rgba(255,255,255,.04)">';
+      if(!(o.items||[]).length)h+='Список пуст';
+      else h+=(o.items||[]).map(i=>esc(i.n)+' × '+i.q+' — '+(i.p||0)*i.q+' ₽').join('<br>');
+      h+='</td></tr>';
+    }
+  });
+  return h+'</table></div>';
+}
+function viewMy(id){myOpen=(myOpen===id?null:id);render()}
 /* ====== СВЯЗЬ С АДМИНОМ (видна всем, даже гостям) ====== */
 function vMsgs(){
   let h='<div class="card"><h2>Связь с админом</h2>';
@@ -398,17 +434,18 @@ function admOrds(){
 function appUser(id){const u=DB.users.find(x=>x.id===id);if(u){u.st='ok';save('pn_users',id,u)}}
 function rejUser(id){if(confirm('Отклонить заявку?'))del('pn_users',id)}
 function admOrders(){
-  let h='<h2>Заказы</h2><table><tr><th>Дата</th><th>Клиент</th><th>VK</th><th>Состав</th><th>Сумма</th><th>Статус</th><th></th></tr>';
+  let h='<h2>Заказы</h2><table><tr><th>№</th><th>Дата</th><th>Клиент</th><th>VK</th><th>Состав</th><th>Сумма</th><th>Статус</th><th></th></tr>';
+  const onum=ordNums();
   const os=[...DB.orders].sort((a,b)=>b.id-a.id);
   os.forEach(o=>{
-    h+='<tr><td>'+esc(fmt(o.ts))+'</td><td>'+esc(o.u||'')+'</td><td>'+esc(o.vk||'—')+'</td>'
+    h+='<tr><td><b>№'+(onum[o.id]||'—')+'</b></td><td>'+esc(fmt(o.ts))+'</td><td>'+esc(o.u||'')+'</td><td>'+esc(o.vk||'—')+'</td>'
     +'<td><button class="sec" onclick="viewOrd('+o.id+')">Состав'+(ordOpen===o.id?' ▲':' ▾')+'</button></td>'
     +'<td>'+(o.total||0)+' ₽</td>'
     +'<td><select onchange="setOrd('+o.id+',this.value)">'
     +['новый','в работе','выполнен','отменён'].map(s=>'<option '+(o.st===s?'selected':'')+'>'+s+'</option>').join('')+'</select></td>'
     +'<td><button class="dan" onclick="delOrd('+o.id+')">✕</button></td></tr>';
     if(ordOpen===o.id){
-      h+='<tr><td colspan="7" style="background:rgba(255,255,255,.04)"><b>Товары в заказе:</b>';
+      h+='<tr><td colspan="8" style="background:rgba(255,255,255,.04)"><b>Товары в заказе:</b>';
       if(!(o.items||[]).length)h+=' <span style="color:#8b7fb0">список пуст</span>';
       else{
         h+='<table style="margin-top:6px"><tr><th>Товар</th><th>Цена</th><th>Кол-во</th><th>Сумма</th></tr>';
@@ -418,7 +455,7 @@ function admOrders(){
       h+='</td></tr>';
     }
   });
-  if(!os.length)h+='<tr><td colspan="7" style="color:#8b7fb0">Заказов пока нет</td></tr>';
+  if(!os.length)h+='<tr><td colspan="8" style="color:#8b7fb0">Заказов пока нет</td></tr>';
   return h+'</table>';
 }
 function viewOrd(id){ordOpen=(ordOpen===id?null:id);render()}
