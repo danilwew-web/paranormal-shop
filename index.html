@@ -1,496 +1,432 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PARA NORMAL — вейп-шоп</title>
 <style>
-:root{--bg:#170f2b;--bg2:#1f1440;--card:#2a1c4e;--card2:#32215c;--br:#3d2b6b;--acc:#8b5cf6;--acc2:#7c4dff;--tx:#efeaff;--mut:#b3a3d9;--ok:#6ee7a0;--bad:#ff7a9c;--warn:#ffd479}
 *{box-sizing:border-box}
-body{margin:0;font-family:"PT Sans",Arial,sans-serif;background:linear-gradient(180deg,#1a1130,#140d24 60%);color:var(--tx);min-height:100vh}
-header{position:sticky;top:0;display:flex;align-items:center;gap:12px;padding:10px 18px;background:rgba(24,15,45,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--br);z-index:5;flex-wrap:wrap}
-.logo{font-weight:800;letter-spacing:.5px;color:#c9a8ff;font-size:18px}
-nav{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
-.tab{padding:8px 14px;border-radius:10px;background:transparent;color:var(--mut);cursor:pointer;border:1px solid transparent;font:inherit;font-size:14px}
-.tab:hover{color:var(--tx);border-color:var(--br)}
-.tab.on{background:var(--acc2);color:#fff}
-main{max-width:1020px;margin:0 auto;padding:18px 16px 40px}
-h1,h2{font-size:22px;margin:14px 0 10px}
-h3{font-size:17px;margin:10px 0 8px}
-.card{background:var(--card);border:1px solid var(--br);border-radius:14px;padding:16px;margin:12px 0}
-.card.new{border-color:#a06bff;box-shadow:0 0 14px rgba(160,107,255,.35)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:14px}
-.mut{color:var(--mut);font-size:14px}
-.small{font-size:13px;color:var(--mut)}
-.btn{background:var(--acc2);border:0;color:#fff;padding:9px 16px;border-radius:10px;cursor:pointer;font:inherit;font-size:14px}
-.btn:hover{filter:brightness(1.1)}
-.btn.sec{background:#3a2a66}
-.btn.bad{background:#8c2f4a}
-.btn:disabled{opacity:.45;cursor:not-allowed;filter:none}
-input,select,textarea{background:#1d1338;border:1px solid var(--br);color:var(--tx);padding:9px 12px;border-radius:10px;width:100%;font:inherit;font-size:14px;margin:4px 0}
-textarea{min-height:70px;resize:vertical}
-label{font-size:13px;color:var(--mut);display:block;margin-top:6px}
-.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-.row>*{flex:1;min-width:130px}
-.row>.btn{flex:0}
+body{margin:0;background:#171126;color:#eee;font-family:system-ui,Segoe UI,Arial,sans-serif}
+header{background:#221a3a;padding:10px 16px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-bottom:1px solid #3b2a63}
+.logo{font-weight:800;color:#a78bfa;letter-spacing:1px;font-size:18px;margin-right:auto}
+button,.btn{background:#7c3aed;border:0;color:#fff;padding:8px 14px;border-radius:8px;cursor:pointer;font-size:14px}
+button.sec{background:#3b2a63}
+button.dan{background:#5b1f3a}
+button:disabled{opacity:.5;cursor:not-allowed}
+main{max-width:920px;margin:16px auto;padding:0 12px;min-height:60vh}
+.card{background:#221a3a;border:1px solid #3b2a63;border-radius:12px;padding:14px;margin:10px 0}
+input,select,textarea{background:#171126;border:1px solid #3b2a63;color:#eee;padding:8px;border-radius:8px;font-size:14px}
+input,select{max-width:100%}
+textarea{width:100%;min-height:70px}
 table{width:100%;border-collapse:collapse;font-size:14px}
-th,td{padding:8px 6px;border-bottom:1px solid var(--br);text-align:left;vertical-align:middle}
-th{color:var(--mut);font-weight:600}
-td input{margin:0;padding:6px 8px;font-size:13px}
-.tblwrap{overflow-x:auto}
-.pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;background:#3a2a66;color:var(--tx)}
-.pill.ok{background:#1d4a35;color:var(--ok)}
-.pill.bad{background:#4a1d2e;color:var(--bad)}
-.pill.warn{background:#4a3a1d;color:var(--warn)}
-.price-old{color:var(--mut);text-decoration:line-through;margin-right:6px}
-.disc{color:var(--ok);font-weight:700}
-.warnban{background:#4a3a1d;border:1px solid #6b5525;color:var(--warn);padding:12px 16px;border-radius:12px;margin:12px 0}
-.imgbox{width:100%;height:150px;object-fit:cover;border-radius:10px;background:#1d1338;display:block}
-.photo-ph{width:100%;height:150px;border-radius:10px;background:repeating-linear-gradient(45deg,#241748,#241748 12px,#2a1c4e 12px,#2a1c4e 24px);display:flex;align-items:center;justify-content:center;color:var(--mut);font-size:13px}
-footer{max-width:1020px;margin:0 auto;padding:14px 16px 30px;color:var(--mut);font-size:13px;border-top:1px solid var(--br)}
-details{border:1px solid var(--br);border-radius:10px;padding:8px 12px;margin:8px 0;background:var(--bg2)}
-summary{cursor:pointer;font-weight:600}
-.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--acc2);color:#fff;padding:10px 20px;border-radius:12px;z-index:20;box-shadow:0 4px 20px rgba(0,0,0,.4)}
-.admnav{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
-.msg{border:1px solid var(--br);border-radius:12px;padding:12px 14px;margin:10px 0;background:var(--card)}
-.msg .t{font-size:12px;color:var(--mut);margin-bottom:4px}
-.strike{text-decoration:line-through;color:var(--mut)}
-a{color:#c9a8ff}
-:focus-visible{outline:2px solid #c9a8ff;outline-offset:2px}
-@media(max-width:640px){.logo{width:100%}nav{margin-left:0;width:100%}}
+td,th{padding:6px;border-bottom:1px solid #3b2a63;text-align:left;vertical-align:middle}
+input.tbl{width:80px;padding:5px}
+.banner{background:rgba(124,58,237,.15);border:1px solid #7c3aed;color:#d6c9ff;padding:10px;border-radius:10px;margin:10px 0}
+.pimg{width:100%;height:160px;object-fit:cover;border-radius:8px;background:#171126}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.badge{background:#7c3aed;padding:2px 8px;border-radius:99px;font-size:12px}
+.old{text-decoration:line-through;color:#8b7fb0}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+footer{padding:12px;color:#8b7fb0;font-size:12px;text-align:center}
+h2{margin:6px 0 12px}
+a{color:#a78bfa}
+.msgcard{white-space:pre-wrap}
+img.prev{max-width:120px;max-height:80px;border-radius:6px;display:block;margin-top:6px}
 </style>
 </head>
 <body>
-<div id="app"></div>
+<header id="hdr"></header>
+<main id="app"></main>
+<footer id="syncinfo" hidden></footer>
 <script>
-/* ===== Подключение к Supabase: вставьте свои значения вместо заглушек ===== */
+/* ====== НАСТРОЙКИ: вставьте сюда свои URL и ключ Supabase ====== */
 const SB={URL:'https://ngmftckdsuogozijcrrf.supabase.co',KEY:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5nbWZ0Y2tkc3VvZ296aWpjcnJmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgyMjc0NDAsImV4cCI6MjExMzgwMzQ0MH0.N_QSCruVm8ISQ9qWIF7IM8RnjD_m2NxpzVt9VH8dOJU'};
 
-const T=['pn_users','pn_admins','pn_cats','pn_prods','pn_orders','pn_draws','pn_msgs'];
-const H=()=>({apikey:SB.KEY,Authorization:'Bearer '+SB.KEY,'Content-Type':'application/json'});
-const HS=()=>Object.assign(H(),{Prefer:'resolution=merge-duplicates,return=minimal'});
+const H=()=>({apikey:SB.KEY,Authorization:'Bearer '+SB.KEY,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates'});
+let DB={users:[],admins:[],cats:[],prods:[],orders:[],draws:[],msgs:[],set:{open:true}},DBS='';
+let me=null,cart={},page='login',curCat=null,admTab='prods',lastSync=null,syncErr='',seeded=false;
+try{me=JSON.parse(localStorage.getItem('pn_me')||'null')}catch(e){me=null}
+if(me&&me.type==='c'){page='cat'}else if(me&&me.type==='a'){page='admin'}
 
-let DB={};T.forEach(t=>DB[t]=[]);
-let me=null,VIEW='auth',CART={},ADMTAB='adm-orders',CATSEL=null;
-let LASTUPD=null,SYNCERR=false,SNAP='';
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function gv(id){const e=document.getElementById(id);return e?e.value.trim():''}
+function fmt(iso){try{const d=new Date(iso);return d.toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}catch(e){return ''}}
+function priceOf(p){return p.d>0?Math.round(p.p*(1-p.d/100)):p.p}
+function ls(){try{localStorage.setItem('pn_me',JSON.stringify(me))}catch(e){}}
+function logout(){me=null;cart={};page='login';ls();render()}
 
-const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const nid=()=>Date.now()*1000+Math.floor(Math.random()*900+100);
-const v=id=>{const e=document.getElementById(id);return e?e.value.trim():''};
-const money=n=>Number(n||0)+' ₽';
-const priceOf=p=>Math.round(Number(p.price||0)*(1-Number(p.disc||0)/100));
-const rowsOf=(t,type)=>DB[t].filter(r=>r.val&&r.val.type===type).map(r=>Object.assign({id:r.id},r.val));
-const users=()=>rowsOf('pn_users','user');
-const cats=()=>rowsOf('pn_cats','cat');
-const prods=()=>rowsOf('pn_prods','prod');
-const orders=()=>rowsOf('pn_orders','order').slice().reverse();
-const draws=()=>rowsOf('pn_draws','draw').slice().reverse();
-const msgs=()=>rowsOf('pn_msgs','msg').slice().reverse();
-const fmtTs=ts=>new Date(ts).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
-function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2600)}
-
-/* ===== Синхронизация ===== */
-async function pull(){
+/* ====== ОБЛАКО ====== */
+async function list(t){
+  const r=await fetch(SB.URL+'/rest/v1/'+t+'?select=id,val&order=id.asc',{headers:H()});
+  if(!r.ok)throw new Error(t+': HTTP '+r.status);
+  return (await r.json()).map(x=>Object.assign({id:x.id},x.val||{}));
+}
+async function save(t,id,val){
+  const r=await fetch(SB.URL+'/rest/v1/'+t,{method:'POST',headers:H(),body:JSON.stringify({id:id,val:val,upd:new Date().toISOString()})});
+  if(!r.ok)throw new Error('сохранение '+t+': HTTP '+r.status);
+  await sync();
+}
+async function del(t,id){
+  await fetch(SB.URL+'/rest/v1/'+t+'?id=eq.'+encodeURIComponent(id),{method:'DELETE',headers:H()});
+  await sync();
+}
+async function sync(){
   try{
-    for(const t of T){
-      const r=await fetch(SB.URL+'/rest/v1/'+t+'?select=*',{headers:H()});
-      if(r.ok)DB[t]=await r.json();
-    }
-    SYNCERR=false;LASTUPD=new Date();
-  }catch(e){SYNCERR=true}
-  onData();updFoot();
+    const res=await Promise.all(['pn_users','pn_admins','pn_cats','pn_prods','pn_orders','pn_draws','pn_msgs'].map(t=>list(t)));
+    const msgsRaw=res[6];
+    const set=(msgsRaw.find(m=>m.id===0)||{}).set||{open:true};
+    const nm={users:res[0],admins:res[1],cats:res[2],prods:res[3],orders:res[4],draws:res[5],msgs:msgsRaw.filter(m=>m.id!==0),set:set};
+    const snap=JSON.stringify(nm);
+    const typing=document.activeElement&&['INPUT','TEXTAREA'].includes(document.activeElement.tagName);
+    if(snap!==DBS){DB=nm;DBS=snap;if(!typing)render()}
+    lastSync=new Date();syncErr='';
+    if(!seeded)await seed();
+  }catch(e){syncErr=e.message}
+  updateFoot();
 }
-async function push(t,id,val){
-  try{const r=await fetch(SB.URL+'/rest/v1/'+t+'?on_conflict=id',{method:'POST',headers:HS(),body:JSON.stringify([{id:id,val:val,upd:new Date().toISOString()}])});return r.ok;}
-  catch(e){return false}
+async function seed(){
+  seeded=true;
+  try{
+    if(!DB.admins.length)await save('pn_admins',Date.now(),{n:'wew12122',pw:'Qwertyuiop2020'});
+    if(!DB.cats.some(c=>c.id===1))await save('pn_cats',1,{n:'Новинки'});
+    if(!DB.set||DB.set.open===undefined)await save('pn_msgs',0,{set:{open:true}});
+  }catch(e){}
 }
-async function delRow(t,id){
-  try{await fetch(SB.URL+'/rest/v1/'+t+'?id=eq.'+id,{method:'DELETE',headers:H()});}catch(e){}
-}
-function snapshot(){return JSON.stringify(DB)}
-function onData(){
-  const s=snapshot();
-  if(s!==SNAP){SNAP=s;if(!typing())render();}
-}
-function typing(){const a=document.activeElement;return !!a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'||a.tagName==='SELECT')}
-function updFoot(){
-  const el=document.getElementById('foot-upd');if(!el)return;
-  if(SYNCERR)el.textContent='нет связи с облаком';
-  else if(LASTUPD)el.textContent=LASTUPD.toLocaleTimeString('ru-RU');
-  else el.textContent='ещё не было';
-}
-
-/* ===== Настройки магазина (строка type=settings в pn_admins) ===== */
-function settings(){
-  const r=DB.pn_admins.find(x=>x.val&&x.val.type==='settings');
-  return r?Object.assign({id:r.id},r.val):{open:true,adminPass:'Qwertyuiop2020'};
-}
-async function saveSettings(patch){
-  const r=DB.pn_admins.find(x=>x.val&&x.val.type==='settings');
-  const cur=r?r.val:{type:'settings',open:true,adminPass:'Qwertyuiop2020'};
-  await push('pn_admins',r?r.id:1,Object.assign({},cur,patch));
+function updateFoot(){
+  const f=document.getElementById('syncinfo');
+  if(!me||me.type!=='a'){f.hidden=true;return}
+  f.hidden=false;
+  f.textContent='Синхронизация: '+(syncErr?('ошибка — '+syncErr):(lastSync?lastSync.toLocaleTimeString('ru-RU'):'ожидание…'));
 }
 
-/* ===== Вход и регистрация ===== */
-function tryLogin(nick,pass){
-  nick=nick.trim();const s=settings();
-  if(nick.toLowerCase()==='wew12122'&&(pass===s.adminPass||pass==='Qwertyuiop2020'||pass==='para-admin'))return{nick:'wew12122',admin:true};
-  const a=rowsOf('pn_admins','admin').find(x=>x.nick.toLowerCase()===nick.toLowerCase()&&x.pass===pass);
-  if(a)return{nick:a.nick,admin:true};
-  const u=users().find(x=>x.nick.toLowerCase()===nick.toLowerCase()&&x.pass===pass);
-  if(u&&u.approved)return{nick:u.nick,admin:false};
-  return null;
-}
-function login(){
-  const r=tryLogin(v('li-n'),v('li-p'));
-  const err=document.getElementById('li-err');
-  if(r){me=r;VIEW='cat';render();}
-  else if(err)err.textContent='Неверный ник или пароль (либо заявка ещё не одобрена)';
-}
-async function register(){
-  const n=v('rg-n'),p=v('rg-p'),vk=v('rg-v'),f=v('rg-f');
-  const err=document.getElementById('rg-err');
-  if(!n||!p||!vk||!f){err.textContent='Заполните все поля — включая Юз VK и «откуда вы узнали»';return;}
-  if(users().some(x=>x.nick.toLowerCase()===n.toLowerCase())||n.toLowerCase()==='wew12122'){err.textContent='Такой ник уже занят';return;}
-  const ok=await push('pn_users',nid(),{type:'user',nick:n,pass:p,vk:vk,from:f,approved:false,ts:Date.now()});
-  err.textContent=ok?'Заявка отправлена — ожидайте одобрения администратора':'Не удалось отправить: нет связи с облаком';
-}
-function logout(){me=null;CART={};VIEW='auth';CATSEL=null;render()}
-function go(vv){VIEW=vv;if(vv==='cat')CATSEL=null;render()}
-
-/* ===== Каркас ===== */
-function tabBtn(id,label){return '<button class="tab '+(VIEW===id?'on':'')+'" onclick="go(\''+id+'\')">'+label+'</button>'}
-function render(){
-  const app=document.getElementById('app');
-  let h='<header><div class="logo">PARA NORMAL</div><nav>';
-  h+=tabBtn('msgs','Связь с админом');
-  if(me){
-    h+=tabBtn('cat','Катálogo'.replace('ó','о'))+tabBtn('cart','Корзина'+(cartCount()?' ('+cartCount()+')':''))+tabBtn('my','Мои заказы')+tabBtn('draw','Розыгрыш');
-    if(me.admin)h+=tabBtn('adm','Админка');
-    h+='<button class="tab" onclick="logout()">'+esc(me.nick)+' · выйти</button>';
+/* ====== ШАПКА ====== */
+function hdr(){
+  const h=document.getElementById('hdr');
+  let b='<span class="logo">PARA NORMAL</span>';
+  b+='<button class="sec" onclick="go(\'msgs\')">Связь с админом</button>';
+  if(me&&me.type==='c'){
+    b+='<button class="sec" onclick="go(\'cat\')">Каталог</button>';
+    b+='<button class="sec" onclick="go(\'cart\')">Корзина'+(Object.keys(cart).length?(' ('+Object.keys(cart).length+')'):'')+'</button>';
+    b+='<button class="sec" onclick="go(\'draw\')">Розыгрыш</button>';
+    b+='<button class="sec" onclick="logout()">Выйти</button>';
+  }else if(me&&me.type==='a'){
+    b+='<button class="sec" onclick="go(\'cat\')">Каталог</button>';
+    b+='<button onclick="go(\'admin\')">Админка</button>';
+    b+='<button class="sec" onclick="logout()">Выйти</button>';
   }else{
-    h+=tabBtn('auth','Войти');
+    b+='<button onclick="go(\'login\')">Вход</button>';
   }
-  h+='</nav></header><main id="main">';
-  if(me&&!settings().open)h+='<div class="warnban">Магазин закрыт — заказы временно не принимаются</div>';
-  h+=viewHtml();
-  h+='</main><footer>Синхронизация: каталог, заявки, клиенты, заказы, розыгрыши и сообщения хранятся в Supabase и обновляются каждые 5 секунд. Последнее обновление: <b id="foot-upd"></b></footer>';
-  app.innerHTML=h;updFoot();
+  h.innerHTML=b;
+}
+function go(p){page=p;render()}
+function render(){hdr();updateFoot();const el=document.getElementById('app');el.innerHTML='';try{renderBody(el)}catch(e){el.innerHTML='<div class="card">Ошибка отображения: '+esc(e.message)+'</div>'}}
+
+function renderBody(el){
+  let h='';
+  if(page==='login'&&!me)h=vLogin();
+  else if(page==='cat')h=vCat();
+  else if(page==='cart')h=vCart();
+  else if(page==='msgs')h=vMsgs();
+  else if(page==='draw')h=vDraw();
+  else if(page==='admin')h=me&&me.type==='a'?vAdmin():vLogin();
+  else h=vLogin();
+  el.innerHTML=h;
 }
 
-/* ===== Экран входа (гость) ===== */
-function viewAuth(){
-  return '<div class="grid"><div class="card"><h2>Вход</h2>'
-  +'<input id="li-n" placeholder="Ник"><input id="li-p" type="password" placeholder="Пароль">'
-  +'<button class="btn" onclick="login()">Войти</button><div class="small" id="li-err" style="margin-top:8px"></div></div>'
-  +'<div class="card"><h2>Регистрация</h2><div class="small">Заявку одобрит администратор.</div>'
-  +'<input id="rg-n" placeholder="Ник"><input id="rg-p" type="password" placeholder="Пароль">'
-  +'<input id="rg-v" placeholder="Юз VK (@ваш_ник)">'
-  +'<label>Откуда вы узнали о нас</label><select id="rg-f"><option value="">— выберите —</option><option>От друга</option><option>VK</option><option>Telegram</option><option>Реклама</option><option>Другое</option></select>'
-  +'<button class="btn" onclick="register()">Отправить заявку</button><div class="small" id="rg-err" style="margin-top:8px"></div></div></div>';
+/* ====== ВХОД / РЕГИСТРАЦИЯ ====== */
+function vLogin(){
+  return '<div class="card"><h2>Вход</h2>'
+  +'<div class="row"><input id="li_n" placeholder="Ник"><input id="li_p" type="password" placeholder="Пароль"><button onclick="doLogin()">Войти</button></div>'
+  +'<h2>Регистрация</h2>'
+  +'<div class="row"><input id="rg_n" placeholder="Ник"><input id="rg_vk" placeholder="Юз VK (например @ivan)"><input id="rg_src" placeholder="Откуда вы узнали о нас"><input id="rg_p" type="password" placeholder="Пароль"></div>'
+  +'<div style="margin-top:10px"><button onclick="doReg()">Отправить заявку</button></div>'
+  +'<p style="color:#8b7fb0">После регистрации дождитесь одобрения администратора, затем войдите.</p></div>';
+}
+function doLogin(){
+  const n=gv('li_n'),p=gv('li_p');
+  if(!n||!p){alert('Введите ник и пароль');return}
+  const a=DB.admins.find(x=>x.n===n&&x.pw===p);
+  if(a){me={type:'a',n:a.n};ls();page='admin';render();sync();return}
+  const u=DB.users.find(x=>x.n===n&&x.pw===p);
+  if(u&&u.st==='ok'){me={type:'c',id:u.id,n:u.n,vk:u.vk||''};ls();page='cat';render();return}
+  if(u&&u.st==='pend'){alert('Заявка ещё не одобрена администратором');return}
+  alert('Неверный логин или пароль');
+}
+function doReg(){
+  const n=gv('rg_n'),vk=gv('rg_vk'),src=gv('rg_src'),p=gv('rg_p');
+  if(!n||!vk||!src||!p){alert('Заполните все поля, включая Юз VK и откуда узнали');return}
+  if(DB.users.some(u=>u.n===n)){alert('Такой ник уже занят');return}
+  save('pn_users',Date.now(),{n:n,vk:vk,src:src,pw:p,st:'pend'}).then(()=>{page='login';render();alert('Заявка отправлена! Ждите одобрения администратора')}).catch(e=>alert('Не удалось отправить: '+e.message));
 }
 
-/* ===== Каталог ===== */
-function cartCount(){let n=0;for(const k in CART)n+=CART[k];return n}
-function openCat(n){CATSEL=n;render()}
-function prodCard(p){
-  const closed=!settings().open,none=Number(p.qty||0)<1;
-  const price=priceOf(p);
-  let ph=p.photo?'<img class="imgbox" src="'+esc(p.photo)+'" alt="'+esc(p.name)+'">':'<div class="photo-ph">без фото</div>';
-  let pr=money(p.price);
-  if(Number(p.disc||0)>0)pr='<span class="price-old">'+money(p.price)+'</span><span class="disc">'+money(price)+'</span> <span class="pill ok">-'+p.disc+'%</span>';
-  let st=none?'<span class="pill bad">Нет в наличии</span>':'<span class="pill">В наличии: '+p.qty+' шт</span>';
-  return '<div class="card">'+ph+'<h3>'+esc(p.name)+'</h3>'+(p.desc?'<div class="mut">'+esc(p.desc)+'</div>':'')
-  +'<div style="margin:8px 0">'+pr+'</div><div>'+st+'</div>'
-  +'<button class="btn" style="margin-top:10px;width:100%" '+(none||closed?'disabled':'')+' onclick="cartAdd('+p.id+')">В корзину</button></div>';
-}
-function viewCat(){
-  if(CATSEL===null){
-    const cs=cats();const nw=cs.find(c=>c.name==='Новинки');
-    const ordered=(nw?[nw]:[]).concat(cs.filter(c=>c.name!=='Новинки'));
-    return '<h2>Категории</h2><div class="grid">'+ordered.map(c=>{
-      const n=prods().filter(p=>p.cat===c.name).length;
-      return '<div class="card '+(c.name==='Новинки'?'new':'')+'" style="cursor:pointer" onclick="openCat(\''+esc(c.name)+'\')"><b>'+esc(c.name)+'</b><div class="mut">'+n+' тов.</div></div>';
-    }).join('')+'</div>';
+/* ====== КАТАЛОГ ====== */
+function vCat(){
+  if(!me)return vLogin();
+  let h='';
+  if(!DB.set.open)h+='<div class="banner">Магазин закрыт — заказы временно не принимаются</div>';
+  const cats=[...DB.cats].sort((a,b)=>(a.id===1?-1:b.id===1?1:a.n.localeCompare(b.n)));
+  if(!curCat||!DB.cats.some(c=>c.id===curCat)){
+    h+='<div class="card"><h2>Категории</h2><div class="row">';
+    cats.forEach(c=>{h+='<button class="'+(c.id===1?'':'sec')+'" onclick="pickCat('+c.id+')">'+esc(c.n)+(c.id===1?' ★':'')+'</button>'});
+    if(!cats.length)h+='<span style="color:#8b7fb0">Категорий пока нет</span>';
+    h+='</div></div>';
+  }else{
+    const c=DB.cats.find(x=>x.id===curCat);
+    h+='<div class="row"><button class="sec" onclick="curCat=null;render()">← Категории</button><h2 style="margin:0">'+esc(c.n)+'</h2></div>';
+    const ps=DB.prods.filter(p=>p.c===curCat);
+    h+='<div class="grid">';
+    ps.forEach(p=>{
+      const pr=priceOf(p),has=p.q>0;
+      h+='<div class="card">';
+      if(p.img)h+='<img class="pimg" src="'+esc(p.img)+'">';
+      h+='<b>'+esc(p.n)+'</b><br>';
+      if(p.d>0)h+='<span class="old">'+p.p+' ₽</span> ';
+      h+='<b>'+pr+' ₽</b> <span class="badge">'+(has?('в наличии: '+p.q):'нет в наличии')+'</span><br><br>';
+      h+='<button '+(has&&!DB.set.open?'disabled':'')+' onclick="addCart('+p.id+')">'+(DB.set.open?'В корзину':'Закрыто')+'</button>';
+      h+='</div>';
+    });
+    if(!ps.length)h+='<div class="card" style="color:#8b7fb0">Товаров в категории пока нет</div>';
+    h+='</div>';
   }
-  const ps=prods().filter(p=>p.cat===CATSEL);
-  return '<h2>'+esc(CATSEL)+'</h2><button class="btn sec" onclick="CATSEL=null;render()">← К категориям</button>'
-  +'<div class="grid">'+(ps.length?ps.map(prodCard).join(''):'<div class="mut">В категории пока нет товаров</div>')+'</div>';
+  return h;
 }
+function pickCat(id){curCat=id;render()}
 
-/* ===== Корзина ===== */
-function cartAdd(id){
-  const p=prods().find(x=>x.id===id);if(!p)return;
-  const cur=CART[id]||0;
-  if(cur+1>Number(p.qty||0)){toast('Больше нет в наличии');return}
-  CART[id]=cur+1;render();
-}
-function cartMinus(id){CART[id]=(CART[id]||0)-1;if(CART[id]<1)delete CART[id];render()}
-function cartDel(id){delete CART[id];render()}
-function viewCart(){
-  const ids=Object.keys(CART);
-  if(!ids.length)return '<h2>Корзина</h2><div class="mut">Пусто. Загляните в каталог!</div>';
-  let total=0,rows='';
-  ids.forEach(id=>{
-    const p=prods().find(x=>x.id==id);if(!p)return;
-    const q=CART[id],price=priceOf(p);total+=price*q;
-    rows+='<tr><td>'+esc(p.name)+'</td><td>'+money(price)+'</td><td>'
-    +'<button class="btn sec" style="padding:4px 10px" onclick="cartMinus('+p.id+')">−</button> '+q+' <button class="btn sec" style="padding:4px 10px" onclick="cartAdd('+p.id+')">+</button></td>'
-    +'<td>'+money(price*q)+'</td><td><button class="btn bad" style="padding:4px 10px" onclick="cartDel('+p.id+')">×</button></td></tr>';
+/* ====== КОРЗИНА ====== */
+function vCart(){
+  if(!me)return vLogin();
+  const ids=Object.keys(cart);
+  let h='<div class="card"><h2>Корзина</h2>';
+  if(!ids.length){return h+'<p style="color:#8b7fb0">Пусто. Добавьте товары из каталога.</p></div>'}
+  let total=0;
+  h+='<table><tr><th>Товар</th><th>Цена</th><th>Кол-во</th><th>Сумма</th><th></th></tr>';
+  ids.forEach(pid=>{
+    const p=DB.prods.find(x=>x.id===+pid);if(!p)return;
+    const q=cart[pid],pr=priceOf(p);total+=pr*q;
+    h+='<tr><td>'+esc(p.n)+'</td><td>'+pr+' ₽</td><td><button class="sec" onclick="decCart('+p.id+')">−</button> '+q+' <button class="sec" onclick="addCart('+p.id+')">+</button></td><td>'+pr*q+' ₽</td><td><button class="dan" onclick="rmCart('+p.id+')">✕</button></td></tr>';
   });
-  const closed=!settings().open;
-  return '<h2>Корзина</h2><div class="card"><div class="tblwrap"><table><tr><th>Товар</th><th>Цена</th><th>Кол-во</th><th>Сумма</th><th></th></tr>'+rows+'</table></div>'
-  +'<h3>Итого: '+money(total)+'</h3>'
-  +'<button class="btn" '+(closed?'disabled':'')+' onclick="placeOrder()">Оформить заявку</button>'
-  +(closed?'<div class="small" style="margin-top:6px">Магазин закрыт — заказы временно не принимаются</div>':'')+'</div>';
+  h+='</table><p><b>Итого: '+total+' ₽</b></p>';
+  h+='<button '+(DB.set.open?'':'disabled')+' onclick="placeOrder()">'+(DB.set.open?'Оформить заявку':'Магазин закрыт')+'</button>';
+  return h+'</div>';
 }
+function rmCart(pid){delete cart[pid];render()}
 async function placeOrder(){
-  if(!settings().open){toast('Магазин закрыт');return}
-  const items=[];let total=0;
-  for(const id of Object.keys(CART)){
-    const p=prods().find(x=>x.id==id);if(!p)continue;
-    const q=Math.min(CART[id],Number(p.qty||0));if(q<1)continue;
-    items.push({name:p.name,price:priceOf(p),qty:q});total+=priceOf(p)*q;
-  }
-  if(!items.length){toast('Корзина пуста');return}
-  const u=users().find(x=>x.nick===me.nick);
-  const ok=await push('pn_orders',nid(),{type:'order',nick:me.nick,vk:u?u.vk:'',items:items,total:total,status:'new',ts:Date.now()});
-  if(!ok){toast('Нет связи с облаком');return}
-  for(const it of items){
-    const p=prods().find(x=>x.name===it.name);
-    if(p)await push('pn_prods',p.id,Object.assign({},p,{qty:Math.max(0,Number(p.qty||0)-it.qty)}));
-  }
-  CART={};toast('Заявка отправлена администратору');VIEW='my';render();
-}
-const stLabel=s=>({new:'На рассмотрении',done:'Выполнен',canceled:'Отменён'})[s]||s;
-const stPill=s=>'<span class="pill '+(s==='done'?'ok':s==='canceled'?'bad':'warn')+'">'+stLabel(s)+'</span>';
-
-/* ===== Мои заказы ===== */
-function viewMy(){
-  const my=orders().filter(o=>o.nick===me.nick);
-  if(!my.length)return '<h2>Мои заказы</h2><div class="mut">Заказов пока нет</div>';
-  return '<h2>Мои заказы</h2>'+my.map(o=>'<div class="card"><b>'+fmtTs(o.ts)+'</b> '+stPill(o.status)
-  +'<div class="mut">'+o.items.map(i=>esc(i.name)+' × '+i.qty).join(', ')+'</div><b>'+money(o.total)+'</b></div>').join('');
+  if(!DB.set.open){alert('Магазин закрыт — заказы временно не принимаются');return}
+  const its=Object.keys(cart).map(pid=>{const p=DB.prods.find(x=>x.id===+pid);return p?{pid:p.id,n:p.n,p:priceOf(p),q:cart[pid]}:null}).filter(Boolean);
+  if(!its.length){alert('Корзина пуста');return}
+  for(const it of its){const p=DB.prods.find(x=>x.id===it.pid);if(p&&p.q<it.q){alert('«'+p.n+'»: доступно только '+p.q+' шт');return}}
+  const total=its.reduce((s,i)=>s+i.p*i.q,0);
+  const u=DB.users.find(x=>x.id===me.id)||{};
+  const o={u:me.n,vk:u.vk||me.vk||'',items:its,total:total,st:'новый',ts:new Date().toISOString()};
+  for(const it of its){const p=DB.prods.find(x=>x.id===it.pid);if(p){p.q=Math.max(0,p.q-it.q);await save('pn_prods',p.id,p)}}
+  cart={};
+  await save('pn_orders',Date.now(),o);
+  alert('Заявка отправлена! Админ свяжется с вами по VK');
+  page='cat';render();
 }
 
-/* ===== Розыгрыш (клиент) ===== */
-function viewDraw(){
-  const active=draws().find(d=>!d.done);
-  let h='<h2>Розыгрыш</h2>';
-  if(active){
-    const inIt=active.parts.includes(me?me.nick:'');
-    h+='<div class="card"><b>'+esc(active.name)+'</b>'
-    +'<div class="mut">Участвуют: '+(active.aud==='buyers'?'те, кто покупал':'все клиенты')+' · '+active.parts.length+' чел.</div>'
-    +'<div style="margin-top:8px">'+(me?(inIt?'<span class="pill ok">Вы участвуете</span>':'<span class="pill warn">Вы не участвуете</span>'):'<span class="pill warn">Войдите, чтобы участвовать</span>')+'</div></div>';
-  }else h+='<div class="mut">Активных розыгрышей нет</div>';
-  const done=draws().filter(d=>d.done&&d.winner);
-  if(done.length)h+='<h3>Итоги прошлых</h3>'+done.map(d=>'<div class="card">🏆 <b>'+esc(d.winner)+'</b> — победитель розыгрыша «'+esc(d.name)+'»</div>').join('');
+/* ====== СВЯЗЬ С АДМИНОМ (видна всем, даже гостям) ====== */
+function vMsgs(){
+  let h='<div class="card"><h2>Связь с админом</h2>';
+  if(me&&me.type==='a')h+='<textarea id="msgt" placeholder="Сообщение для всех посетителей сайта"></textarea><div style="margin-top:8px"><button onclick="postMsg()">Опубликовать</button></div><hr style="border-color:#3b2a63">';
+  const ms=[...DB.msgs].sort((a,b)=>b.id-a.id);
+  if(!ms.length)h+='<p style="color:#8b7fb0">Сообщений пока нет. Здесь админ публикует объявления, график работы и новости.</p>';
+  ms.forEach(m=>{h+='<div class="card msgcard"><span style="color:#8b7fb0;font-size:12px">'+esc(fmt(m.ts||''))+'</span><br>'+esc(m.m||'')+'</div>'});
+  return h+'</div>';
+}
+async function postMsg(){
+  const t=gv('msgt');
+  if(!t){alert('Введите текст');return}
+  await save('pn_msgs',Date.now(),{m:t,ts:new Date().toISOString(),by:me.n});
+}
+
+/* ====== РОЗЫГРЫШ ====== */
+function vDraw(){
+  if(!me)return vLogin();
+  let h='<div class="card"><h2>Розыгрыши</h2>';
+  const ds=[...DB.draws].sort((a,b)=>b.id-a.id);
+  const buyers=[...new Set(DB.orders.map(o=>o.u))];
+  if(!ds.length)return h+'<p style="color:#8b7fb0">Активных розыгрышей пока нет — следите за новостями во вкладке «Связь с админом».</p></div>';
+  ds.forEach(d=>{
+    const parts=d.who==='buyers'?buyers:DB.users.filter(u=>u.st==='ok').map(u=>u.n);
+    const inList=parts.includes(me.n);
+    h+='<div class="card"><b>'+esc(d.n||'')+'</b> <span class="badge">'+(d.done?'завершён':'активен')+'</span><br>';
+    h+='Участвуют: '+(d.who==='buyers'?'те, кто покупал':'все клиенты')+' · участников: '+parts.length+'<br>';
+    if(d.done)h+='<br>🏆 Победитель: <b>'+esc(d.winner||'—')+'</b>';
+    else h+='<br>'+(inList?'Вы участвуете в розыгрыше ✓':'Вы не участвуете (условие: '+(d.who==='buyers'?'сделать покупку':'быть клиентом магазина')+')');
+    h+='</div>';
+  });
+  return h+'</div>';
+}
+function admDrawTab(){
+  let h='<h2>Розыгрыши</h2><div class="card">';
+  h+='<div class="row"><input id="dr_n" placeholder="Название розыгрыша"><select id="dr_who"><option value="all">Все клиенты</option><option value="buyers">Те, кто покупал</option></select><button onclick="createDraw()">Создать</button></div></div>';
+  const ds=[...DB.draws].sort((a,b)=>b.id-a.id);
+  if(!ds.length)h+='<div class="card" style="color:#8b7fb0">Розыгрышей пока нет</div>';
+  ds.forEach(d=>{
+    const parts=d.parts||[];
+    h+='<div class="card"><b>'+esc(d.n||'')+'</b> <span class="badge">'+(d.who==='buyers'?'покупавшие':'все клиенты')+'</span>';
+    if(d.done)h+=' — победитель: <b>'+esc(d.winner||'—')+'</b>';
+    h+='<br><span style="color:#8b7fb0;font-size:13px">Участники ('+parts.length+'): '+esc(parts.join(', ')||'—')+'</span>';
+    if(!d.done)h+='<br><br><button onclick="pickWinner('+d.id+')">Выбрать победителя</button>';
+    h+=' <button class="dan" onclick="delDraw('+d.id+')">Удалить</button></div>';
+  });
   return h;
 }
+function createDraw(){
+  const n=gv('dr_n'),who=gv('dr_who');
+  if(!n){alert('Введите название');return}
+  const parts=who==='buyers'?[...new Set(DB.orders.map(o=>o.u))]:DB.users.filter(u=>u.st==='ok').map(u=>u.n);
+  save('pn_draws',Date.now(),{n:n,who:who,parts:parts,winner:'',done:false,ts:new Date().toISOString()}).then(()=>{render()});
+}
+function pickWinner(id){
+  const d=DB.draws.find(x=>x.id===id);if(!d||!d.parts||!d.parts.length){alert('Нет участников');return}
+  const w=d.parts[Math.floor(Math.random()*d.parts.length)];
+  d.done=true;d.winner=w;save('pn_draws',id,d).then(()=>{render();alert('Победитель: '+w)});
+}
+function delDraw(id){if(confirm('Удалить розыгрыш?'))del('pn_draws',id)}
 
-/* ===== Связь с админом ===== */
-async function pubMsg(){
-  const t=v('msg-t');if(!t)return;
-  await push('pn_msgs',nid(),{type:'msg',text:t,author:'Админ',ts:Date.now()});
-  render();
+/* ====== АДМИНКА ====== */
+function vAdmin(){
+  const tabs=[['prods','Товары'],['cats','Каталог'],['ords','Заявки'],['orders','Заказы'],['users','Клиенты'],['admins','Админы'],['draws','Розыгрыш'],['set','Настройки']];
+  let h='<div class="row" style="margin-bottom:8px">';
+  tabs.forEach(t=>{h+='<button class="'+(admTab===t[0]?'':'sec')+'" onclick="admTab=\''+t[0]+'\';render()">'+t[1]+'</button>'});
+  h+='</div><div class="card">';
+  if(admTab==='prods')h+=admProds();
+  else if(admTab==='cats')h+=admCats();
+  else if(admTab==='ords')h+=admOrds();
+  else if(admTab==='orders')h+=admOrders();
+  else if(admTab==='users')h+=admUsers();
+  else if(admTab==='admins')h+=admAdmins();
+  else if(admTab==='draws')h+=admDrawTab();
+  else if(admTab==='set')h+=admSet();
+  return h+'</div>';
 }
-function viewMsgs(){
-  let h='<h2>Связь с админом</h2>';
-  if(me&&me.admin)h+='<div class="card"><textarea id="msg-t" placeholder="Сообщение для всех посетителей сайта"></textarea><button class="btn" onclick="pubMsg()">Опубликовать</button></div>';
-  const ms=msgs();
-  h+=ms.length?ms.map(m=>'<div class="msg"><div class="t">'+fmtTs(m.ts)+' · '+esc(m.author)+'</div><div>'+esc(m.text)+'</div></div>').join(''):'<div class="mut">Сообщений пока нет</div>';
-  return h;
+function admCats(){
+  let h='<h2>Категории</h2><div class="row"><input id="nc_n" placeholder="Название категории"><button onclick="addCat()">Добавить</button></div><table><tr><th>Название</th><th></th></tr>';
+  [...DB.cats].sort((a,b)=>(a.id===1?-1:b.id===1?1:0)).forEach(c=>{
+    h+='<tr><td><input value="'+esc(c.n)+'" oninput="upCat('+c.id+',this.value)" style="width:220px">'+(c.id===1?' <span class="badge">первая</span>':'')+'</td><td>'+(c.id===1?'':'<button class="dan" onclick="delCat('+c.id+')">Удалить</button>')+'</td></tr>';
+  });
+  return h+'</table>';
 }
-
-/* ===== Админка ===== */
-function admTab(id,label){return '<button class="tab '+(ADMTAB===id?'on':'')+'" onclick="ADMTAB=\''+id+'\';render()">'+label+'</button>'}
-function viewAdm(){
-  let h='<h2>Админка</h2><div class="admnav">'
-  +admTab('adm-orders','Заказы')+admTab('adm-apps','Заявки')+admTab('adm-prods','Товары')+admTab('adm-cats','Категории')
-  +admTab('adm-clients','Клиенты')+admTab('adm-adms','Админы')+admTab('adm-draw','Розыгрыш')+admTab('adm-set','Настройки')+'</div>';
-  const F={admOrders:viewAdmOrders,admApps:viewAdmApps,admProds:viewAdmProds,admCats:viewAdmCats,admClients:viewAdmClients,admAdms:viewAdmAdms,admDraw:viewAdmDraw,admSet:viewAdmSet}[ADMTAB];
-  return h+(F?F():'');
+async function addCat(){const n=gv('nc_n');if(!n){alert('Введите название');return}await save('pn_cats',Date.now(),{n:n})}
+async function upCat(id,v){const c=DB.cats.find(x=>x.id===id);if(c&&c.n!==v){c.n=v;try{await save('pn_cats',id,c)}catch(e){}}}
+function delCat(id){
+  if(DB.prods.some(p=>p.c===id)){alert('Сначала удалите или перенесите товары этой категории');return}
+  if(confirm('Удалить категорию?'))del('pn_cats',id);
 }
-function viewAdmOrders(){
-  const os=orders();
-  if(!os.length)return '<div class="mut">Заказов пока нет</div>';
-  return '<div class="tblwrap"><table><tr><th>Время</th><th>Клиент</th><th>VK</th><th>Состав</th><th>Сумма</th><th>Статус</th><th></th></tr>'
-  +os.map(o=>'<tr><td>'+fmtTs(o.ts)+'</td><td>'+esc(o.nick)+'</td><td>'+(o.vk?'VK: '+esc(o.vk):'—')+'</td><td class="small">'+o.items.map(i=>esc(i.name)+' × '+i.qty).join(', ')+'</td><td>'+money(o.total)+'</td><td>'+stPill(o.status)+'</td><td>'
-  +(o.status==='new'?'<button class="btn" style="padding:4px 10px" onclick="setOrder('+o.id+',\'done\')">Выполнен</button> <button class="btn bad" style="padding:4px 10px" onclick="setOrder('+o.id+',\'canceled\')">Отменить</button>':'')
-  +'</td></tr>').join('')+'</table></div>';
+function admProds(){
+  let h='<h2>Товары</h2><div class="card"><div class="row">'
+  +'<select id="np_c">'+[...DB.cats].sort((a,b)=>(a.id===1?-1:b.id===1?1:0)).map(c=>'<option value="'+c.id+'">'+esc(c.n)+'</option>').join('')+'</select>'
+  +'<input id="np_n" placeholder="Название" style="width:200px"><input id="np_p" placeholder="Цена" type="number" style="width:90px"><input id="np_q" placeholder="Кол-во" type="number" style="width:80px"><input id="np_d" placeholder="Скидка %" type="number" style="width:90px">'
+  +'<input id="np_img" placeholder="Ссылка на фото" style="width:180px"><input type="file" id="np_file" accept="image/*" onchange="onFile(this)">'
+  +'<img id="np_prev" class="prev" style="display:none">'
+  +'<button onclick="addProd()">Добавить</button></div></div>';
+  h+='<table><tr><th>Фото</th><th>Название</th><th>Цена</th><th>Кол-во</th><th>Скидка %</th><th></th></tr>';
+  DB.prods.forEach(p=>{
+    h+='<tr><td>'+(p.img?'<img class="prev" src="'+esc(p.img)+'">':'—')+'</td>'
+    +'<td>'+esc(p.n)+'</td>'
+    +'<td><input class="tbl" type="number" value="'+p.p+'" oninput="upP('+p.id+',\'p\',this.value)"></td>'
+    +'<td><input class="tbl" type="number" value="'+p.q+'" oninput="upP('+p.id+',\'q\',this.value)"></td>'
+    +'<td><input class="tbl" type="number" value="'+(p.d||0)+'" oninput="upP('+p.id+',\'d\',this.value)"></td>'
+    +'<td><button class="sec" onclick="photoURL('+p.id+')">Фото</button> <button class="dan" onclick="delProd('+p.id+')">Удалить</button></td></tr>';
+  });
+  if(!DB.prods.length)h+='<tr><td colspan="6" style="color:#8b7fb0">Товаров пока нет</td></tr>';
+  return h+'</table>';
 }
-async function setOrder(id,st){
-  const o=orders().find(x=>x.id===id);if(!o)return;
-  await push('pn_orders',id,Object.assign({},o,{status:st}));render();
+function onFile(inp){
+  const f=inp.files&&inp.files[0];if(!f)return;
+  compress(f, function(dataURL){
+    const pv=document.getElementById('np_prev');pv.src=dataURL;pv.style.display='block';
+    const hid=document.getElementById('np_img');hid.value=dataURL;hid.placeholder='фото загружено';
+  });
 }
-function viewAdmApps(){
-  const app=users().filter(u=>!u.approved);
-  if(!app.length)return '<div class="mut">Новых заявок нет</div>';
-  return app.map(u=>'<div class="card"><b>'+esc(u.nick)+'</b><div class="mut">VK: '+esc(u.vk)+' · откуда: '+esc(u.from)+' · '+fmtTs(u.ts)+'</div>'
-  +'<div class="row" style="margin-top:8px"><button class="btn" onclick="approve(\''+esc(u.nick)+'\')">Одобрить</button><button class="btn bad" onclick="reject('+u.id+')">Отклонить</button></div></div>').join('');
-}
-async function approve(nick){
-  const u=users().find(x=>x.nick===nick);if(!u)return;
-  await push('pn_users',u.id,Object.assign({},u,{approved:true}));render();
-}
-async function reject(id){await delRow('pn_users',id);render()}
-function viewAdmCats(){
-  return '<div class="card"><h3>Новая категория</h3><div class="row"><input id="cat-n" placeholder="Название"><button class="btn" onclick="addCat()">Добавить</button></div>'
-  +'<div class="small">Категория «Новинки» всегда показывается первой и подсвечивается.</div></div>'
-  +'<div class="tblwrap"><table><tr><th>Категория</th><th>Товаров</th><th></th></tr>'
-  +cats().map(c=>'<tr><td>'+esc(c.name)+'</td><td>'+prods().filter(p=>p.cat===c.name).length+'</td><td><button class="btn bad" style="padding:4px 10px" onclick="delCat('+c.id+')">Удалить</button></td></tr>').join('')
-  +'</table></div>';
-}
-async function addCat(){
-  const n=v('cat-n');if(!n)return;
-  await push('pn_cats',nid(),{type:'cat',name:n});render();
-}
-async function delCat(id){if(!confirm('Удалить категорию?'))return;await delRow('pn_cats',id);render()}
-function viewAdmProds(){
-  const cs=cats();
-  return '<div class="card"><h3>Новый товар</h3>'
-  +'<label>Категория</label><select id="np-cat">'+cs.map(c=>'<option>'+esc(c.name)+'</option>').join('')+'</select>'
-  +'<input id="np-name" placeholder="Название"><input id="np-desc" placeholder="Описание (необязательно)">'
-  +'<div class="row"><div><label>Цена, ₽</label><input id="np-price" type="number" min="0"></div>'
-  +'<div><label>Количество, шт</label><input id="np-qty" type="number" min="0"></div>'
-  +'<div><label>Скидка, %</label><input id="np-disc" type="number" min="0" max="90"></div></div>'
-  +'<label>Ссылка на фото</label><input id="np-photo" placeholder="https://...">'
-  +'<div class="row" style="margin-top:8px"><button class="btn sec" onclick="npPhoto()">Загрузить фото с устройства</button><button class="btn" onclick="addProd()">Создать товар</button></div></div>'
-  +'<div class="tblwrap"><table><tr><th>Товар</th><th>Категория</th><th>Цена</th><th>Шт</th><th>Скидка %</th><th></th></tr>'
-  +prods().map(p=>'<tr><td>'+esc(p.name)+'</td><td>'+esc(p.cat)+'</td>'
-  +'<td><input id="e-p-'+p.id+'" type="number" value="'+Number(p.price||0)+'" style="width:80px"></td>'
-  +'<td><input id="e-q-'+p.id+'" type="number" value="'+Number(p.qty||0)+'" style="width:60px"></td>'
-  +'<td><input id="e-d-'+p.id+'" type="number" value="'+Number(p.disc||0)+'" style="width:60px"></td>'
-  +'<td><button class="btn" style="padding:4px 10px" onclick="saveProd('+p.id+')">Сохранить</button> '
-  +'<button class="btn sec" style="padding:4px 10px" onclick="editPhoto('+p.id+')">Фото</button> '
-  +'<button class="btn sec" style="padding:4px 10px" onclick="dropPhoto('+p.id+')">Убрать фото</button> '
-  +'<button class="btn bad" style="padding:4px 10px" onclick="delProd('+p.id+')">×</button></td></tr>').join('')
-  +'</table></div>';
+function compress(file,cb){
+  const r=new FileReader();
+  r.onload=function(){
+    const img=new Image();
+    img.onload=function(){
+      const s=Math.min(1,600/Math.max(img.width,img.height));
+      const c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);
+      c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+      cb(c.toDataURL('image/jpeg',0.7));
+    };
+    img.src=r.result;
+  };
+  r.readAsDataURL(file);
 }
 async function addProd(){
-  const cat=v('np-cat'),name=v('np-name');
-  if(!cat||!name){toast('Выберите категорию и название');return}
-  await push('pn_prods',nid(),{type:'prod',cat:cat,name:name,desc:v('np-desc'),price:Number(v('np-price'))||0,qty:Number(v('np-qty'))||0,disc:Number(v('np-disc'))||0,photo:v('np-photo')});
-  toast('Товар создан');render();
+  const c=+gv('np_c'),n=gv('np_n'),p=+gv('np_p'),q=+gv('np_q'),d=+gv('np_d'),img=gv('np_img');
+  if(!n||!c){alert('Выберите категорию и введите название');return}
+  await save('pn_prods',Date.now(),{c:c,n:n,p:p||0,q:q||0,d:d||0,img:img||''});
 }
-async function saveProd(id){
-  const p=prods().find(x=>x.id===id);if(!p)return;
-  await push('pn_prods',id,Object.assign({},p,{price:Number(v('e-p-'+id))||0,qty:Number(v('e-q-'+id))||0,disc:Number(v('e-d-'+id))||0}));
-  toast('Сохранено');
+async function upP(id,k,v){
+  const p=DB.prods.find(x=>x.id===id);if(!p)return;
+  const nv=['p','q','d'].includes(k)?(parseFloat(v)||0):v;
+  if(p[k]===nv)return;
+  p[k]=nv;try{await save('pn_prods',id,p)}catch(e){}
 }
-async function delProd(id){if(!confirm('Удалить товар?'))return;await delRow('pn_prods',id);render()}
-function npPhoto(){pickPhoto(u=>{const e=document.getElementById('np-photo');if(e)e.value=u})}
-function editPhoto(id){
-  const p=prods().find(x=>x.id===id);if(!p)return;
-  pickPhoto(u=>{push('pn_prods',id,Object.assign({},p,{photo:u})).then(()=>{toast('Фото обновлено');render()})});
+function photoURL(id){
+  const u=prompt('Вставьте ссылку на фото товара (оставьте пустым, чтобы убрать фото):');
+  if(u===null)return;
+  upP(id,'img',u.trim());
 }
-async function dropPhoto(id){
-  const p=prods().find(x=>x.id===id);if(!p)return;
-  await push('pn_prods',id,Object.assign({},p,{photo:''}));render();
+function delProd(id){if(confirm('Удалить товар?'))del('pn_prods',id)}
+function admOrds(){
+  let h='<h2>Заявки на регистрацию</h2><table><tr><th>Ник</th><th>Юз VK</th><th>Откуда узнали</th><th></th></tr>';
+  const ps=DB.users.filter(u=>u.st==='pend');
+  ps.forEach(u=>{h+='<tr><td>'+esc(u.n)+'</td><td>'+esc(u.vk||'')+'</td><td>'+esc(u.src||'')+'</td><td><button onclick="appUser('+u.id+')">Одобрить</button> <button class="dan" onclick="rejUser('+u.id+')">Отклонить</button></td></tr>'});
+  if(!ps.length)h+='<tr><td colspan="4" style="color:#8b7fb0">Новых заявок нет</td></tr>';
+  return h+'</table>';
 }
-function pickPhoto(cb){
-  const inp=document.createElement('input');inp.type='file';inp.accept='image/*';
-  inp.onchange=()=>{const f=inp.files[0];if(!f)return;
-    const rd=new FileReader();
-    rd.onload=()=>{const img=new Image();
-      img.onload=()=>{const M=600,k=Math.min(1,M/Math.max(img.width,img.height));
-        const c=document.createElement('canvas');c.width=Math.max(1,Math.round(img.width*k));c.height=Math.max(1,Math.round(img.height*k));
-        c.getContext('2d').drawImage(img,0,0,c.width,c.height);cb(c.toDataURL('image/jpeg',0.7));};
-      img.onerror=()=>toast('Не удалось прочитать файл');
-      img.src=rd.result;};
-    rd.readAsDataURL(f);};
-  inp.click();
+function appUser(id){const u=DB.users.find(x=>x.id===id);if(u){u.st='ok';save('pn_users',id,u)}}
+function rejUser(id){if(confirm('Отклонить заявку?'))del('pn_users',id)}
+function admOrders(){
+  let h='<h2>Заказы</h2><table><tr><th>Дата</th><th>Клиент</th><th>VK</th><th>Состав</th><th>Сумма</th><th>Статус</th><th></th></tr>';
+  const os=[...DB.orders].sort((a,b)=>b.id-a.id);
+  os.forEach(o=>{
+    const items=(o.items||[]).map(i=>esc(i.n)+' × '+i.q).join(', ');
+    h+='<tr><td>'+esc(fmt(o.ts))+'</td><td>'+esc(o.u||'')+'</td><td>'+esc(o.vk||'—')+'</td><td>'+items+'</td><td>'+(o.total||0)+' ₽</td>'
+    +'<td><select onchange="setOrd('+o.id+',this.value)">'
+    +['новый','в работе','выполнен','отменён'].map(s=>'<option '+(o.st===s?'selected':'')+'>'+s+'</option>').join('')+'</select></td>'
+    +'<td><button class="dan" onclick="delOrd('+o.id+')">✕</button></td></tr>';
+  });
+  if(!os.length)h+='<tr><td colspan="7" style="color:#8b7fb0">Заказов пока нет</td></tr>';
+  return h+'</table>';
 }
-function viewAdmClients(){
-  const us=users().filter(u=>u.approved);
-  if(!us.length)return '<div class="mut">Клиентов пока нет</div>';
-  return us.map(u=>{
-    const my=orders().filter(o=>o.nick===u.nick);
-    return '<details><summary>'+esc(u.nick)+' <span class="small">VK: '+esc(u.vk)+' · откуда: '+esc(u.from)+'</span></summary>'
-    +(my.length?'<div class="small">'+my.map(o=>fmtTs(o.ts)+' — '+money(o.total)+' — '+stLabel(o.status)).join('<br>')+'</div>':'<div class="small">Покупок нет</div>')+'</details>';
-  }).join('');
+async function setOrd(id,st){const o=DB.orders.find(x=>x.id===id);if(o){o.st=st;await save('pn_orders',id,o)}}
+function delOrd(id){if(confirm('Удалить заказ?'))del('pn_orders',id)}
+function admUsers(){
+  let h='<h2>Клиенты</h2><table><tr><th>Ник</th><th>Юз VK</th><th>Откуда узнали</th><th></th></tr>';
+  DB.users.filter(u=>u.st==='ok').forEach(u=>{h+='<tr><td>'+esc(u.n)+'</td><td>'+esc(u.vk||'')+'</td><td>'+esc(u.src||'')+'</td><td><button class="dan" onclick="delUser('+u.id+')">Удалить</button></td></tr>'});
+  if(!DB.users.some(u=>u.st==='ok'))h+='<tr><td colspan="4" style="color:#8b7fb0">Одобренных клиентов пока нет</td></tr>';
+  return h+'</table>';
 }
-function viewAdmAdms(){
-  const list=rowsOf('pn_admins','admin');
-  return '<div class="card"><h3>Новый админ</h3><div class="row"><input id="na-n" placeholder="Ник"><input id="na-p" type="password" placeholder="Пароль"><button class="btn" onclick="addAdmin()">Создать</button></div></div>'
-  +'<div class="card"><h3>Список админов</h3>'+list.map(a=>'<div class="row" style="margin:6px 0"><b>'+esc(a.nick)+'</b>'
-  +((a.nick!=='wew12122'&&a.nick!==me.nick)?'<button class="btn bad" style="padding:4px 10px" onclick="delAdmin('+a.id+')">Удалить</button>':'')
-  +'</div>').join('')+'</div>'
-  +'<div class="card"><h3>Мой пароль</h3><div class="row"><input id="cp-p" type="password" placeholder="Новый пароль"><button class="btn" onclick="changePass()">Сохранить</button></div></div>';
+function delUser(id){if(confirm('Удалить клиента?'))del('pn_users',id)}
+function admAdmins(){
+  let h='<h2>Администраторы</h2><table><tr><th>Ник</th><th></th></tr>';
+  DB.admins.forEach(a=>{h+='<tr><td>'+esc(a.n)+(me&&me.n===a.n?' (вы)':'')+'</td><td>'+(me&&me.n===a.n?'':'<button class="dan" onclick="delAdmin('+a.id+')">Удалить</button>')+'</td></tr>'});
+  h+='</table><div class="card"><b>Добавить админа</b><div class="row"><input id="na_n" placeholder="Ник"><input id="na_p" placeholder="Пароль"><button onclick="addAdmin()">Добавить</button></div></div>';
+  h+='<div class="card"><b>Сменить свой пароль</b><div class="row"><input id="cp_p" type="password" placeholder="Новый пароль"><button onclick="chPass()">Сменить</button></div></div>';
+  return h;
 }
-async function addAdmin(){
-  const n=v('na-n'),p=v('na-p');
-  if(!n||!p){toast('Введите ник и пароль');return}
-  if(n.toLowerCase()==='wew12122'||admins().some(a=>a.nick.toLowerCase()===n.toLowerCase())){toast('Такой админ уже есть');return}
-  await push('pn_admins',nid(),{type:'admin',nick:n,pass:p});toast('Админ создан');render();
+async function addAdmin(){const n=gv('na_n'),p=gv('na_p');if(!n||!p){alert('Введите ник и пароль');return}if(DB.admins.some(a=>a.n===n)){alert('Такой админ уже есть');return}await save('pn_admins',Date.now(),{n:n,pw:p})}
+function delAdmin(id){if(confirm('Удалить админа?'))del('pn_admins',id)}
+async function chPass(){const p=gv('cp_p');if(!p){alert('Введите новый пароль');return}const a=DB.admins.find(x=>x.n===me.n);if(a){a.pw=p;await save('pn_admins',a.id,a);alert('Пароль изменён')}}
+function admSet(){
+  return '<h2>Настройки</h2><div class="card"><p>Статус магазина: <b>'+(DB.set.open?'ОТКРЫТ':'ЗАКРЫТ')+'</b></p>'
+  +'<button onclick="toggleOpen()">'+(DB.set.open?'Закрыть магазин':'Открыть магазин')+'</button>'
+  +'<p style="color:#8b7fb0">Когда магазин закрыт, клиенты видят баннер и не могут оформить заказ. Изменение действует на всех сразу.</p></div>';
 }
-async function delAdmin(id){if(!confirm('Удалить админа?'))return;await delRow('pn_admins',id);render()}
-async function changePass(){
-  const p=v('cp-p');if(!p){toast('Введите новый пароль');return}
-  if(me.nick==='wew12122'){await saveSettings({adminPass:p});}
-  else{const a=admins().find(x=>x.nick===me.nick);if(a)await push('pn_admins',a.id,Object.assign({},a,{pass:p}));}
-  toast('Пароль сохранён');render();
+async function toggleOpen(){
+  const nv=!DB.set.open;
+  DB.set={open:nv};render();
+  try{await save('pn_msgs',0,{set:DB.set})}catch(e){DB.set={open:!nv};render();alert('Не удалось сохранить: '+e.message)}
 }
-function viewAdmDraw(){
-  return '<div class="card"><h3>Новый розыгрыш</h3>'
-  +'<input id="dw-n" placeholder="Название розыгрыша">'
-  +'<label>Кто участвует</label><select id="dw-a"><option value="buyers">Те, кто покупал</option><option value="all">Все клиенты</option></select>'
-  +'<button class="btn" style="margin-top:8px" onclick="addDraw()">Создать</button></div>'
-  +draws().map(d=>{
-    let body='';
-    if(d.done)body='<div class="pill ok">Победитель: '+esc(d.winner||'—')+'</div>';
-    else body='<div class="small">Участники ('+d.parts.length+'): '+d.parts.map(esc).join(', ')+'</div>'
-      +'<button class="btn" style="margin-top:8px" onclick="pickWinner('+d.id+')">Выбрать победителя</button>';
-    return '<div class="card"><b>'+esc(d.name)+'</b> <span class="small">('+(d.aud==='buyers'?'покупавшие':'все')+')</span>'+body+'</div>';
-  }).join('')||'<div class="mut">Розыгрышей пока нет</div>';
-}
-async function addDraw(){
-  const n=v('dw-n'),a=v('dw-a');
-  if(!n){toast('Введите название');return}
-  const parts=a==='buyers'
-    ?[...new Set(orders().map(o=>o.nick))].filter(x=>x)
-    :users().filter(u=>u.approved).map(u=>u.nick);
-  await push('pn_draws',nid(),{type:'draw',name:n,aud:a,parts:parts,winner:'',done:false,ts:Date.now()});
-  toast('Розыгрыш создан');render();
-}
-async function pickWinner(id){
-  const d=draws().find(x=>x.id===id);if(!d||d.done)return;
-  if(!d.parts.length){toast('Нет участников');return}
-  const w=d.parts[Math.floor(Math.random()*d.parts.length)];
-  await push('pn_draws',id,Object.assign({},d,{winner:w,done:true}));toast('Победитель: '+w);render();
-}
-function viewAdmSet(){
-  const s=settings();
-  return '<div class="card"><h3>Магазин</h3><div style="margin:6px 0">'+(s.open?'<span class="pill ok">Открыт</span>':'<span class="pill bad">Закрыт</span>')+'</div>'
-  +'<button class="btn '+(s.open?'bad':'')+'" onclick="toggleOpen()">'+(s.open?'Закрыть магазин':'Открыть магазин')+'</button>'
-  +'<div class="small" style="margin-top:6px">Статус действует для всех посетителей сразу.</div></div>'
-  +'<div class="card"><h3>Вход администратора</h3><div class="small">Админы входят через обычную форму «Вход». Главный админ — ник <b>wew12122</b>, его пароль меняется на вкладке «Админы». Дополнительных карточек входа на странице нет.</div></div>';
-}
-async function toggleOpen(){await saveSettings({open:!settings().open});render()}
 
-/* ===== Сборка ===== */
-function viewHtml(){
-  if(VIEW==='msgs')return viewMsgs();
-  if(!me)return viewAuth();
-  if(VIEW==='auth')return viewAuth();
-  if(VIEW==='cat')return viewCat();
-  if(VIEW==='cart')return viewCart();
-  if(VIEW==='my')return viewMy();
-  if(VIEW==='draw')return viewDraw();
-  if(VIEW==='adm'&&me.admin)return viewAdm();
-  return viewCat();
-}
-async function init(){
-  if(!SB.URL||SB.URL.indexOf('PASTE_')===0||!SB.KEY||SB.KEY.indexOf('PASTE_')===0){
-    document.getElementById('app').innerHTML='<main><div class="warnban">Ключ Supabase не вставлен. Откройте начало скрипта и замените PASTE_SUPABASE_URL и PASTE_SUPABASE_ANON_KEY на значения из Supabase → Settings → API.</div></main>';
-    return;
-  }
-  await pull();
-  if(!cats().length&&!DB._catInit){DB._catInit=true;await push('pn_cats',nid(),{type:'cat',name:'Новинки'})}
-  setInterval(pull,5000);
-  render();
-}
-init();
+/* ====== СТАРТ ====== */
+setInterval(sync,5000);
+sync();
 </script>
 </body>
 </html>
