@@ -253,10 +253,11 @@ function viewOrders(){
 }
 
 /* ====== СВЯЗЬ С АДМИНОМ ====== */
+let msgsTo='';
 function viewMsgs(){
   let b='<h2>Связь с админом</h2>';
-  const sorted=DB.msgs.slice().sort((a,b)=>ts(b)-ts(a));
-  const ann=sorted.filter(m=>m.type==='ann');
+  const all=DB.msgs.slice().sort((a,b)=>ts(b)-ts(a));
+  const ann=all.filter(m=>m.type==='ann');
   b+='<div class="card"><b>Объявления</b>';
   if(!ann.length)b+='<div class="small" style="margin-top:6px">Объявлений пока нет</div>';
   ann.forEach(m=>{b+='<div class="small" style="margin-top:8px">'+esc(m.txt)
@@ -264,38 +265,45 @@ function viewMsgs(){
     +(me&&me.type==='a'?' <button class="sec" data-act="delMsg" data-arg="'+m.id+'">Уд.</button>':'')+'</div>'});
   b+='</div>';
   if(me&&me.type==='a'){
-    const ms=sorted.filter(m=>m.type!=='ann');
-    b+='<div class="card"><b>Чат</b>';
-    if(!ms.length)b+='<div class="small" style="margin-top:6px">Пока ничего</div>';
-    ms.forEach(m=>{b+='<div class="small" style="margin-top:8px"><b>'+esc(m.from||'')+'</b>'+(m.adm?' <span class="dim">админ</span>':'')+': '+esc(m.txt)
-      +' <span class="dim">'+fmtT(m)+'</span> <button class="sec" data-act="delMsg" data-arg="'+m.id+'">Уд.</button></div>'});
+    const cli={};
+    all.filter(m=>m.type!=='ann').forEach(m=>{
+      const who=(m.from&&m.from!=='admin')?m.from:(m.to||'');
+      if(!who)return;
+      (cli[who]=cli[who]||[]).push(m);
+    });
+    const names=Object.keys(cli).sort((x,y)=>ts(cli[y][0])-ts(cli[x][0]));
+    const sel=names.includes(msgsTo)?msgsTo:(names[0]||'');
+    b+='<div class="card"><b>Клиенты</b>';
+    if(!names.length)b+='<div class="small" style="margin-top:6px">Пока ничего</div>';
+    names.forEach(n=>{b+='<button class="sec" data-act="pickCli" data-arg="'+esc(n)+'"'
+      +(n===sel?' style="background:#5a4a8a;color:#fff"':'')+'>'+esc(n)+'</button>'});
     b+='</div>';
-    const nicks=DB.users.map(u=>u.n).filter(n=>n);
-    b+='<div class="card"><b>Ответить клиенту</b>';
-    if(nicks.length){
-      const def=ms.length&&!ms[0].adm?ms[0].from:nicks[0];
-      b+='<div class="row"><select id="ad_to">'+nicks.map(n=>'<option'+(n===def?' selected':'')+'>'+esc(n)+'</option>').join('')+'</select></div>';
-    }else b+='<div class="small" style="margin-top:6px">Клиентов пока нет</div>';
-    b+='<div class="row"><textarea id="ad_t" rows="2" placeholder="Сообщение клиенту"></textarea></div>'
-      +'<div class="row"><button data-act="sendAdm"'+(nicks.length?'':' disabled')+'>Отправить</button></div></div>';
+    if(sel&&cli[sel]){
+      const th=cli[sel].slice().sort((a,b)=>ts(a)-ts(b));
+      b+='<div class="card"><b>Переписка: '+esc(sel)+'</b>';
+      th.forEach(m=>{const mine=m.from==='admin';
+        b+='<div class="small" style="margin-top:8px;border-left:3px solid '+(mine?'#7ecf9f':'#8b7fb0')+';padding-left:8px">'
+          +esc(m.txt)+' <span class="dim">'+(mine?'админ':esc(m.from))+' · '+fmtT(m)+'</span></div>'});
+      b+='<div class="row" style="margin-top:8px"><textarea id="rp_t" rows="2" placeholder="Ответ клиенту"></textarea></div>'
+        +'<div class="row"><button data-act="replyTo" data-arg="'+esc(sel)+'">Ответить клиенту</button></div></div>';
+    }
     b+='<div class="card"><b>Новое объявление</b><div class="row"><textarea id="an_t" rows="2" placeholder="Текст объявления"></textarea></div>'
       +'<div class="row"><button data-act="postAnn">Опубликовать</button></div></div>';
-  }else if(me){
-    const ms=DB.msgs.filter(m=>m.type==='msg'&&((!m.adm&&m.from===me.n)||(m.adm&&m.to===me.n))).slice().sort((a,b2)=>ts(a)-ts(b2));
-    b+='<div class="card"><b>Переписка с админом</b>';
-    if(!ms.length)b+='<div class="small" style="margin-top:6px">Сообщений пока нет — напишите первым</div>';
-    ms.forEach(m=>{b+='<div class="small" style="margin-top:8px"><b>'+(m.adm?'Админ':'Вы')+'</b>: '+esc(m.txt)+' <span class="dim">'+fmtT(m)+'</span></div>'});
-    b+='</div><div class="card"><b>Написать админу</b><div class="row"><textarea id="ms_t" rows="2" placeholder="Ваше сообщение"></textarea></div>'
-      +'<div class="row"><button data-act="sendMsg">Отправить</button></div></div>';
   }else{
-    b+='<div class="card"><b>Написать админу</b><div class="row"><textarea id="ms_t" rows="2" placeholder="Ваше сообщение"></textarea></div>'
+    const th=me?all.filter(m=>m.type!=='ann'&&(m.from===me.n||m.to===me.n)).sort((a,b)=>ts(a)-ts(b)):[];
+    b+='<div class="card"><b>Ваша переписка</b>';
+    if(!th.length)b+='<div class="small" style="margin-top:6px">Сообщений пока нет</div>';
+    th.forEach(m=>{const mine=m.from===me.n;
+      b+='<div class="small" style="margin-top:8px;border-left:3px solid '+(mine?'#8b7fb0':'#7ecf9f')+';padding-left:8px">'
+        +esc(m.txt)+' <span class="dim">'+(mine?'вы':'админ')+' · '+fmtT(m)+'</span></div>'});
+    b+='</div><div class="card"><b>Написать админу</b><div class="row"><textarea id="ms_t" rows="2" placeholder="Ваше сообщение"></textarea></div>'
       +'<div class="row"><button data-act="sendMsg">Отправить</button></div></div>';
   }
   return b;
 }
 async function postAnn(){const tx=gv('an_t');if(!tx){toast('Введите текст');return}await save('pn_msgs',Date.now(),{type:'ann',txt:tx,from:'admin',ts:Date.now()});toast('Объявление опубликовано')}
-async function sendMsg(){const tx=gv('ms_t');if(!tx){toast('Введите сообщение');return}await save('pn_msgs',Date.now(),{type:'msg',txt:tx,from:(me&&me.n)||'гость',ts:Date.now()});toast('Сообщение отправлено админу')}
-async function sendAdm(){const tx=gv('ad_t'),to=gv('ad_to');if(!tx){toast('Введите сообщение');return}if(!to){toast('Выберите, кому писать');return}await save('pn_msgs',Date.now(),{type:'msg',txt:tx,from:me.n,adm:true,to:to,ts:Date.now()});toast('Ответ отправлен')}
+async function sendMsg(){const tx=gv('ms_t');if(!tx){toast('Введите сообщение');return}await save('pn_msgs',Date.now(),{type:'pm',txt:tx,from:(me&&me.n)||'гость',to:'admin',ts:Date.now()});toast('Сообщение отправлено');render()}
+async function replyTo(n){const tx=gv('rp_t');if(!tx){toast('Введите ответ');return}await save('pn_msgs',Date.now(),{type:'pm',txt:tx,from:'admin',to:n,ts:Date.now()});toast('Ответ отправлен');render()}
 
 /* ====== АДМИНКА ====== */
 function admProds(){
@@ -518,8 +526,9 @@ const ACT={
   toggleOpen:()=>toggleOpen(),
   postAnn:()=>postAnn(),
   sendMsg:()=>sendMsg(),
-  sendAdm:()=>sendAdm(),
   delMsg:id=>del('pn_msgs',+id),
+  pickCli:n=>{msgsTo=n;render()},
+  replyTo:n=>replyTo(n),
 };
 document.addEventListener('click',e=>{
   lastAct=Date.now();
@@ -547,7 +556,7 @@ function render(){
   hdr();
   const v=document.getElementById('view');
   if(!me){v.innerHTML=viewLogin();return}
-  if(me.type==='a'){v.innerHTML=viewAdm()}
+  if(me.type==='a'){v.innerHTML=(view==='msgs')?viewMsgs():viewAdm()}
   else if(view==='cart')v.innerHTML=viewCart();
   else if(view==='orders')v.innerHTML=viewOrders();
   else if(view==='msgs')v.innerHTML=viewMsgs();
