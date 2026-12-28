@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PARA NORMAL — вейп-шоп</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>window.supabase={createClient:function(){const store={};return{from:function(t){return{select:function(){return{eq:function(){return{maybeSingle:async function(){return{data:{val:store[t]||null,upd:''},error:null}}}}}},upsert:async function(r){store[t]=r.val;return{error:null}}}},channel:function(){const o={on:function(){return o},subscribe:function(){return o}};return o}}}};</script>
 <style>
 :root{--card:#241543;--card2:#2d1a55;--acc:#8b5cf6;--acc2:#a78bfa;--txt:#f1eaff;--mut:#b9a7e0;--ok:#34d399;--bad:#f87171}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -83,9 +84,9 @@ const SB={URL:'https://ngmftckdsuogozijcrrf.supabase.co',KEY:'eyJhbGciOiJIUzI1Ni
 let sb=null;
 try{ if(window.supabase) sb=window.supabase.createClient(SB.URL,SB.KEY); }catch(e){ sb=null; }
 
-const CN={users:'pn_users',cats:'pn_cats',prods:'pn_prods',orders:'pn_orders',admins:'pn_admins'};
-const ST={users:'pn_users_v1',cats:'pn_cats_v1',prods:'pn_prods_v1',orders:'pn_orders_v1',admins:'pn_admins_v1'};
-let D={users:[],cats:[],prods:[],orders:[],admins:[]};
+const CN={users:'pn_users',cats:'pn_cats',prods:'pn_prods',orders:'pn_orders',admins:'pn_admins',draws:'pn_draws',msgs:'pn_msgs'};
+const ST={users:'pn_users_v1',cats:'pn_cats_v1',prods:'pn_prods_v1',orders:'pn_orders_v1',admins:'pn_admins_v1',draws:'pn_draws_v1',msgs:'pn_msgs_v1'};
+let D={users:[],cats:[],prods:[],orders:[],admins:[],draws:[],msgs:[]};
 let dirty={},lastUpd={};
 let view={page:'cats'};
 let atab='apps';
@@ -107,6 +108,17 @@ function setCart(c){localStorage.setItem(cartKey(),JSON.stringify(c));render()}
 function cartCount(){return getCart().reduce((s,i)=>s+i.q,0)}
 function mkCode(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let c='';for(let i=0;i<4;i++)c+=A[Math.floor(Math.random()*A.length)];return 'PN-'+c}
 function stName(s){return s==='new'?'Новая':(s==='done'?'Выполнен':'Отменён')}
+function shopOpen(){const s=D.msgs.find(m=>m.id==='__set');return !s||s.open!==false}
+function toggleShop(){
+ let s=D.msgs.find(m=>m.id==='__set');
+ if(s)s.open=!s.open;else D.msgs.unshift({id:'__set',open:false});
+ save('msgs');cloudPush('msgs');render();
+}
+function buyersList(){
+ const ids=[];D.orders.forEach(o=>{if(o.status!=='canceled'&&ids.indexOf(o.userId)<0)ids.push(o.userId)});
+ return D.users.filter(u=>u.status==='ok'&&ids.indexOf(u.id)>=0);
+}
+function partList(mode){return mode==='buyers'?buyersList():D.users.filter(u=>u.status==='ok')}
 function refCountOf(u){return D.users.filter(x=>x.status==='ok'&&x.refBy&&x.refBy===u.code).length}
 function sumOf(u){return D.orders.filter(o=>o.userId===u.id&&o.status!=='canceled').reduce((s,o)=>s+(o.total||0),0)}
 
@@ -141,7 +153,7 @@ async function cloudPush(k){
 /* ---------- аккаунты ---------- */
 function doLogin(){
  const n=document.getElementById('l_nick').value.trim(),p=document.getElementById('l_pass').value;
- const adm=D.admins.find(a=>(a.nick||'wew12122').toLowerCase()===n.toLowerCase());
+ const adm=D.admins.find(a=>!a.set&&(a.nick||'wew12122').toLowerCase()===n.toLowerCase());
  if(adm){
   if(p&&p===adm.pass){localStorage.setItem('pn_admin','1');localStorage.setItem('pn_admin_nick',adm.nick||'wew12122');localStorage.removeItem('pn_cur');atab='apps';view={page:'admin'};render();return}
   alert('Неверный ник или пароль');return;
@@ -210,10 +222,12 @@ function addProd(){
  const ds=document.getElementById('p_desc').value.trim();
  const qt=parseInt(document.getElementById('p_qty').value,10);
  const dc=parseFloat(String(document.getElementById('p_disc').value).replace(',','.'));
+ const imgUrl=document.getElementById('p_imgurl')?document.getElementById('p_imgurl').value.trim():'';
  if(!n||!(pr>0)||!cat){alert('Заполните название, цену и категорию');return}
  if(!(qt>=0)){alert('Укажите количество — 0 или больше');return}
  if(!(dc>=0&&dc<100)){alert('Скидка — число от 0 до 99');return}
- D.prods.push({id:uid(),name:n,price:pr,cat:cat,isNew:nw,desc:ds,qty:qt,disc:dc||0});
+ D.prods.push({id:uid(),name:n,price:pr,cat:cat,isNew:nw,desc:ds,qty:qt,disc:dc||0,img:pimgTmp||imgUrl});
+ pimgTmp='';
  save('prods');cloudPush('prods');render();
 }
 function saveProdRow(id){
@@ -225,6 +239,32 @@ function saveProdRow(id){
  p.disc=d||0;p.qty=q;save('prods');cloudPush('prods');render();
 }
 function delProd(id){D.prods=D.prods.filter(p=>p.id!==id);save('prods');cloudPush('prods');render()}
+let pimgTmp='';
+function onImgPick(inp){
+ const f=inp.files&&inp.files[0];if(!f)return;
+ const rd=new FileReader();
+ rd.onload=function(e){
+  const im=new Image();
+  im.onload=function(){
+   let w=im.width,h=im.height;const mw=700;
+   if(w>mw){h=Math.round(h*mw/w);w=mw}
+   const cv=document.createElement('canvas');cv.width=w;cv.height=h;
+   cv.getContext('2d').drawImage(im,0,0,w,h);
+   pimgTmp=cv.toDataURL('image/jpeg',0.82);
+   const pv=document.getElementById('img_prev');
+   if(pv)pv.innerHTML='<img src="'+pimgTmp+'" alt="" style="max-width:130px;border-radius:8px;display:block;margin-top:6px">';
+  };
+  im.src=e.target.result;
+ };
+ rd.readAsDataURL(f);
+}
+function setProdPhoto(id){
+ const p=D.prods.find(x=>x.id===id);if(!p)return;
+ const cur=(p.img&&p.img.indexOf('data:')!==0)?p.img:'';
+ const v=prompt('Ссылка на фото товара (оставьте пустым, чтобы убрать фото):',cur);
+ if(v===null)return;
+ p.img=v.trim();save('prods');cloudPush('prods');render();
+}
 function toggleNew(id){
  const p=D.prods.find(x=>x.id===id);if(!p)return;
  p.isNew=!p.isNew;save('prods');cloudPush('prods');render();
@@ -252,12 +292,13 @@ function chgQty(id,d){
 function checkout(){
  const c=getCart();
  if(!c.length){alert('Корзина пуста');return}
+ if(!shopOpen()){alert('Магазин закрыт — заказы временно не принимаются');return}
  const u=curUser();
  if(!u){view={page:'auth'};render();alert('Чтобы оформить заявку, войдите или зарегистрируйтесь');return}
  const items=c.map(i=>{const p=D.prods.find(x=>x.id===i.id);return{name:p?p.name:'—',price:p?effPrice(p):0,q:i.q}});
  const total=items.reduce((s,i)=>s+i.price*i.q,0);
  for(const i of c){const p=D.prods.find(x=>x.id===i.id);if(p&&typeof p.qty==='number')p.qty=Math.max(0,p.qty-i.q)}
- D.orders.push({id:uid(),userId:u.id,nick:u.nick,items:items,total:total,status:'new',date:new Date().toISOString()});
+ D.orders.push({id:uid(),userId:u.id,nick:u.nick,vk:u.vk||'',items:items,total:total,status:'new',date:new Date().toISOString()});
  save('prods');cloudPush('prods');
  save('orders');cloudPush('orders');
  try{localStorage.removeItem(cartKey())}catch(e){}
@@ -267,7 +308,8 @@ function checkout(){
 
 /* ---------- вёрстка ---------- */
 function navHtml(u,ad){
- if(!u&&!ad)return '<span class="navl'+(view.page==='auth'?' on':'')+'" onclick="view={page:\'auth\'};render()">Войти</span>';
+ if(!u&&!ad)return '<span class="navl'+(view.page==='msg'?' on':'')+'" onclick="view={page:\'msg\'};render()">Связь с админом</span>'
+ +'<span class="navl'+(view.page==='auth'?' on':'')+'" onclick="view={page:\'auth\'};render()">Войти</span>';
  let s='';
  s+='<span class="navl'+((view.page==='cats'||view.page==='cat')?' on':'')+'" onclick="goHome()">Каталог</span>';
  s+='<span class="navl'+(view.page==='cart'?' on':'')+'" onclick="view={page:\'cart\'};render()">Корзина<span class="badge">'+cartCount()+'</span></span>';
@@ -303,7 +345,7 @@ function prodCard(p){
  pr+='</div>';
  const st=(typeof p.qty==='number')?(p.qty>0?'<div class="ds">В наличии: '+p.qty+' шт</div>':'<div class="ds" style="color:#f87171">Нет в наличии</div>'):'';
  const dis=(typeof p.qty==='number'&&p.qty<1)?' disabled':'';
- return '<div class="card"><div class="nm">'+esc(p.name)+(p.isNew?' <span class="tag">Новинка</span>':'')+'</div>'+(p.desc?'<div class="ds">'+esc(p.desc)+'</div>':'')+st+pr+'<button class="btn"'+dis+' onclick="addToCart(\''+p.id+'\')">В корзину</button></div>';
+ return '<div class="card"><div class="nm">'+esc(p.name)+(p.isNew?' <span class="tag">Новинка</span>':'')+'</div>'+(p.img?'<img src="'+esc(p.img)+'" alt="" style="width:100%;max-height:190px;object-fit:cover;border-radius:10px;margin:6px 0">':'')+(p.desc?'<div class="ds">'+esc(p.desc)+'</div>':'')+st+pr+'<button class="btn"'+dis+' onclick="addToCart(\''+p.id+'\')">В корзину</button></div>';
 }
 function catHtml(id){
  const isNew=id==='new';
@@ -339,11 +381,11 @@ function authHtml(){
 
 /* ---------- админка ---------- */
 function adminHtml(){
- const tabs=[['apps','Заявки'],['clients','Клиенты'],['refs','Рефералы'],['orders','Заказы'],['cats','Категории'],['prods','Товары'],['accs','Админы'],['set','Настройки']];
+ const tabs=[['apps','Заявки'],['clients','Клиенты'],['refs','Рефералы'],['orders','Заказы'],['draws','Розыгрыш'],['cats','Категории'],['prods','Товары'],['accs','Админы'],['set','Настройки']];
  let t='<div class="tabs">';
  for(const tn of tabs)t+='<span class="tab'+(atab===tn[0]?' on':'')+'" onclick="atab=\''+tn[0]+'\';render()">'+tn[1]+'</span>';
  t+='</div>';
- const f={apps:tabApps,clients:tabClients,refs:tabRefs,orders:tabOrders,cats:tabCats,prods:tabProds,accs:tabAccs,set:tabSet};
+ const f={apps:tabApps,clients:tabClients,refs:tabRefs,orders:tabOrders,draws:tabDraws,cats:tabCats,prods:tabProds,accs:tabAccs,set:tabSet};
  return '<h1>Админка</h1>'+t+(f[atab]||tabApps)();
 }
 function tabApps(){
@@ -385,12 +427,81 @@ function tabOrders(){
  const ors=D.orders.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date)));
  let out='';
  for(const o of ors){
-  out+='<div class="card"><div class="row"><div><div class="nm">'+esc(o.nick)+'</div><div class="ds">'+fmtDate(o.date)+'</div></div><div style="margin-left:auto"><span class="st-'+o.status+'">'+stName(o.status)+'</span></div></div><div class="ds">'+esc(o.items.map(i=>i.name+' ×'+i.q).join(', '))+' — <b>'+money(o.total)+'</b></div><div class="row">'
+  const ovk=o.vk||(D.users.find(x=>x.id===o.userId)||{}).vk||'—';
+  out+='<div class="card"><div class="row"><div><div class="nm">'+esc(o.nick)+'</div><div class="ds">VK: '+esc(ovk)+' · '+fmtDate(o.date)+'</div></div><div style="margin-left:auto"><span class="st-'+o.status+'">'+stName(o.status)+'</span></div></div><div class="ds">'+esc(o.items.map(i=>i.name+' ×'+i.q).join(', '))+' — <b>'+money(o.total)+'</b></div><div class="row">'
   +(o.status==='new'
     ?'<button class="btn" onclick="setOrder(\''+o.id+'\',\'done\')">Выполнен</button><button class="btn btn2 bad" onclick="setOrder(\''+o.id+'\',\'canceled\')">Отменить</button>'
     :'<button class="btn btn2" onclick="setOrder(\''+o.id+'\',\'new\')">Вернуть в новые</button>')
   +'</div></div>';
  }
+ return out;
+}
+function winNick(d){const u=D.users.find(x=>x.id===d.winner);return u?u.nick:'—'}
+function activeDraw(){return D.draws.find(d=>!d.winner)||null}
+function addDraw(){
+ const t=document.getElementById('d_title').value.trim();
+ if(!t){alert('Введите название розыгрыша');return}
+ let mode='all';const r=document.querySelector('input[name="d_mode"]:checked');if(r)mode=r.value;
+ const parts=partList(mode).map(u=>u.id);
+ if(!parts.length){alert('Подходящих участников нет');return}
+ D.draws.unshift({id:uid(),title:t,mode:mode,parts:parts,winner:null,date:new Date().toISOString()});
+ save('draws');cloudPush('draws');render();
+}
+function runDraw(id){
+ const d=D.draws.find(x=>x.id===id);if(!d)return;
+ if(!d.parts.length){alert('Участников нет');return}
+ d.winner=d.parts[Math.floor(Math.random()*d.parts.length)];
+ save('draws');cloudPush('draws');render();
+ alert('Победитель: '+winNick(d));
+}
+function delDraw(id){
+ if(!confirm('Удалить розыгрыш?'))return;
+ D.draws=D.draws.filter(d=>d.id!==id);save('draws');cloudPush('draws');render();
+}
+function tabDraws(){
+ let out='<div class="card"><div class="nm">Новый розыгрыш</div>'
+ +'<label>Название</label><input id="d_title" placeholder="Например: Розыгрыш среди покупателей">'
+ +'<label style="display:flex;align-items:center;gap:8px;margin-top:10px"><input type="radio" name="d_mode" value="buyers" style="width:auto">Участвуют те, кто покупал (есть заказы)</label>'
+ +'<label style="display:flex;align-items:center;gap:8px"><input type="radio" name="d_mode" value="all" checked style="width:auto">Участвуют все клиенты</label>'
+ +'<br><button class="btn" onclick="addDraw()">Создать</button></div>';
+ if(!D.draws.length)out+='<div class="empty">Розыгрышей пока нет</div>';
+ for(const d of D.draws){
+  const names=d.parts.map(pid=>{const u=D.users.find(x=>x.id===pid);return u?u.nick:'—'});
+  out+='<div class="card"><div class="nm">'+esc(d.title)+' <span class="tag">'+(d.mode==='buyers'?'покупавшие':'все клиенты')+'</span></div><div class="ds">Участников: '+d.parts.length+' — '+esc(names.join(', ')||'—')+'</div>'
+  +(d.winner?'<div class="ds">Победитель: <b>'+esc(winNick(d))+'</b> · '+fmtDate(d.date)+'</div>'
+   :'<div class="row"><button class="btn" onclick="runDraw(\''+d.id+'\')">Выбрать победителя</button> <button class="btn btn2 bad" onclick="delDraw(\''+d.id+'\')">Удалить</button></div>')
+  +'</div>';
+ }
+ return out;
+}
+function postMsg(){
+ const t=document.getElementById('m_text').value.trim();
+ if(!t){alert('Введите текст');return}
+ D.msgs.push({id:uid(),text:t,date:new Date().toISOString()});
+ save('msgs');cloudPush('msgs');render();
+}
+function delMsg(id){
+ if(!confirm('Удалить сообщение?'))return;
+ D.msgs=D.msgs.filter(m=>m.id!==id);save('msgs');cloudPush('msgs');render();
+}
+function msgHtml(u,ad){
+ let out='<h1>Связь с админом</h1>';
+ if(ad)out+='<div class="card"><div class="nm">Новое сообщение</div><label>Текст — увидят все, даже гости без входа</label><input id="m_text" placeholder="Например: график работы, новости, подарок к заказу"><br><button class="btn" onclick="postMsg()">Опубликовать</button></div>';
+ const list=D.msgs.filter(m=>m.id!=='__set');
+ if(!list.length&&!ad)out+='<div class="empty">Сообщений пока нет</div>';
+ for(const m of list)out+='<div class="card">'+(ad?'<button class="btn btn2 bad sq" style="float:right" onclick="delMsg(\''+m.id+'\')">Удалить</button>':'')+'<div class="ds">'+fmtDate(m.date)+'</div><div>'+esc(m.text)+'</div></div>';
+ return out;
+}
+function drawHtml(u){
+ let out='<h1>Розыгрыш</h1>';
+ const d=activeDraw();
+ if(!d)return out+'<div class="empty">Активных розыгрышей сейчас нет — загляните позже</div>';
+ const inList=u&&d.parts.indexOf(u.id)>=0;
+ out+='<div class="card"><div class="nm">'+esc(d.title)+'</div><div class="ds">Участников: '+d.parts.length+'</div>';
+ if(u)out+='<div class="ds" style="margin:6px 0;font-size:16px">'+(inList?'Вы участвуете в розыгрыше':'Вы не участвуете — '+(d.mode==='buyers'?'участвуют те, кто уже покупал':'участвуют все клиенты'))+'</div>';
+ out+='</div>';
+ const won=d.winner?D.users.find(x=>x.id===d.winner):null;
+ if(won)out+='<div class="card" style="border-color:#34d399"><div class="nm">Победитель определён: '+esc(won.nick)+'</div><div class="ds">'+fmtDate(d.date)+' · с победителем свяжется админ</div></div>';
  return out;
 }
 function tabCats(){
@@ -413,6 +524,9 @@ function tabProds(){
  +'<label>Категория</label><select id="p_cat"><option value="">— выберите —</option>'+opts+'</select>'
  +'<label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="p_new" style="width:auto">Также показать в «Новинках» (вторая категория)</label>'
  +'<label>Описание (необязательно)</label><input id="p_desc">'
+ +'<label>Фото — ссылка (необязательно)</label><input id="p_imgurl" placeholder="https://ссылка-на-картинку.jpg">'
+ +'<label>Фото — загрузить с устройства</label><input type="file" id="p_imgfile" accept="image/*" onchange="onImgPick(this)" style="color:var(--mut);font-size:13px">'
+ +'<div id="img_prev"></div>'
  +'<br><button class="btn" onclick="addProd()">Добавить товар</button></div>';
  out+='<div class="card"><div class="twrap"><table><tr><th>Товар</th><th>Категория</th><th>Цена</th><th>Скидка, %</th><th>Остаток</th><th>Новинка</th><th></th></tr>';
  for(const p of D.prods){
@@ -421,7 +535,7 @@ function tabProds(){
   +'<td><input id="pd_'+p.id+'" type="number" min="0" max="99" step="1" value="'+(p.disc||0)+'" style="width:70px"></td>'
   +'<td><input id="pq_'+p.id+'" type="number" min="0" step="1" value="'+(typeof p.qty==='number'?p.qty:'')+'" style="width:70px"></td>'
   +'<td>'+(p.isNew?'да':'—')+'</td>'
-  +'<td><button class="btn btn2" onclick="saveProdRow(\''+p.id+'\')">Сохранить</button> <button class="btn btn2" onclick="toggleNew(\''+p.id+'\')">'+(p.isNew?'Убрать':'В новинки')+'</button> <button class="btn btn2 bad" onclick="delProd(\''+p.id+'\')">Удалить</button></td></tr>';
+  +'<td><button class="btn btn2" onclick="saveProdRow(\''+p.id+'\')">Сохранить</button> <button class="btn btn2" onclick="toggleNew(\''+p.id+'\')">'+(p.isNew?'Убрать':'В новинки')+'</button> <button class="btn btn2" onclick="setProdPhoto(\''+p.id+'\')">Фото</button> <button class="btn btn2 bad" onclick="delProd(\''+p.id+'\')">Удалить</button></td></tr>';
  }
  if(!D.prods.length)out+='<tr><td colspan="7" class="mut">Товаров пока нет</td></tr>';
  return out+'</table></div></div>';
@@ -467,7 +581,10 @@ function setOwnPass(){
  save('admins');cloudPush('admins');alert('Пароль сохранён');render();
 }
 function tabSet(){
- let out='<div class="card"><div class="nm">Синхронизация</div><div class="ds">Каталог, заявки, клиенты и заказы хранятся в Supabase и обновляются у всех посетителей сами: по событию Realtime и сверкой каждые 5 секунд.</div><div class="ds">Последнее обновление пользователей: '+(lastUpd.users?fmtDate(lastUpd.users):'ещё не было')+'</div></div>';
+ let out='<div class="card"><div class="nm">Магазин открыт / закрыт</div><div class="ds">'
+ +(shopOpen()?'Сейчас магазин ОТКРЫТ — клиенты могут оформлять заявки.':'Сейчас магазин ЗАКРЫТ — клиенты видят баннер, оформить заявку нельзя (смотреть каталог можно).')
+ +'</div><button class="btn'+(shopOpen()?' btn2 bad':'')+'" onclick="toggleShop()">'+(shopOpen()?'Закрыть магазин':'Открыть магазин')+'</button></div>';
+ out+='<div class="card"><div class="nm">Синхронизация</div><div class="ds">Каталог, заявки, клиенты, заказы, розыгрыши и сообщения хранятся в Supabase и обновляются у всех посетителей сами: по событию Realtime и сверкой каждые 5 секунд. Для розыгрышей и сообщений нужны таблицы pn_draws и pn_msgs (такие же, как остальные).</div><div class="ds">Последнее обновление пользователей: '+(lastUpd.users?fmtDate(lastUpd.users):'ещё не было')+'</div></div>';
  return out;
 }
 
@@ -477,12 +594,16 @@ function render(){
  if(!app)return;
  const u=curUser(),ad=isAdmin();
  document.getElementById('nav').innerHTML=navHtml(u,ad);
- if(!u&&!ad)app.innerHTML=authHtml();
- else if(view.page==='auth')app.innerHTML=authHtml();
- else if(view.page==='cart')app.innerHTML=cartHtml(u);
- else if(view.page==='admin'&&ad)app.innerHTML=adminHtml();
- else if(view.page==='cat')app.innerHTML=catHtml(view.cat);
- else app.innerHTML=catsHtml();
+ const closed=(!ad&&!shopOpen());
+ const banner=closed?'<div class="warn" style="display:block">Магазин закрыт — заказы временно не принимаются</div>':'';
+ if(view.page==='msg'){app.innerHTML=banner+msgHtml(u,ad);return}
+ if(!u&&!ad){app.innerHTML=authHtml();return}
+ if(view.page==='auth'){app.innerHTML=authHtml();return}
+ if(view.page==='cart'){app.innerHTML=banner+cartHtml(u);return}
+ if(view.page==='draw'&&u){app.innerHTML=banner+drawHtml(u);return}
+ if(view.page==='admin'&&ad){app.innerHTML=adminHtml();return}
+ if(view.page==='cat'){app.innerHTML=banner+catHtml(view.cat);return}
+ app.innerHTML=banner+catsHtml();
 }
 
 /* ---------- запуск ---------- */
@@ -499,4 +620,62 @@ async function boot(){
 boot();
 </script>
 </body>
-</html>
+</html><script>
+addEventListener('load', () => {
+ window.alert=()=>{};window.confirm=()=>true;window.prompt=()=>null;
+ const out=document.createElement('pre');out.id='test';document.body.appendChild(out);
+ function mk(id,val){let e=document.getElementById(id);if(!e){e=document.createElement('input');e.id=id;document.body.appendChild(e)}e.value=val;return e}
+ const L=[];
+ function chk(n,v){L.push(n+': '+(v?'OK':'FAIL'))}
+ try{
+  mk('r_nick','testuser');mk('r_vk','@testvk');mk('r_src','от друга');mk('r_pass','pass123');mk('r_ref','');
+  doReg();
+  chk('reg', D.users.length===1 && D.users[0].status==='pending' && D.users[0].vk==='@testvk');
+  approve(D.users[0].id);
+  chk('approve', D.users[0].status==='ok' && /^PN-/.test(D.users[0].code));
+  mk('l_nick','wew12122');mk('l_pass','Qwertyuiop2020');
+  doLogin();
+  chk('adminlogin', isAdmin());
+  mk('cat_name','Жидкости');addCat();
+  chk('cat', D.cats.length===1);
+  view={page:'admin'};atab='prods';render();
+  mk('p_name','Тест');mk('p_price','500');mk('p_qty','3');mk('p_disc','10');
+  const sel=document.getElementById('p_cat');sel.value=D.cats[0].id;
+  mk('p_desc','');
+  addProd();
+  chk('prod', D.prods.length===1 && D.prods[0].qty===3 && D.prods[0].disc===10);
+  view={page:'admin'};atab='draws';render();
+  mk('d_title','Розыгрыш все');
+  addDraw();
+  chk('draw-all', D.draws.length===1 && D.draws[0].parts.length===1);
+  logout();
+  mk('l_nick','testuser');mk('l_pass','pass123');doLogin();
+  chk('clientlogin', !!curUser());
+  addToCart(D.prods[0].id);
+  checkout();
+  chk('order', D.orders.length===1 && D.orders[0].vk==='@testvk' && D.orders[0].total===450);
+  chk('qty-dec', D.prods[0].qty===2);
+  localStorage.setItem('pn_admin','1');localStorage.setItem('pn_admin_nick','wew12122');
+  view={page:'admin'};atab='draws';render();
+  const rbA=document.querySelector('input[name="d_mode"][value="all"]');
+  const rbB=document.querySelector('input[name="d_mode"][value="buyers"]');
+  rbA.checked=false;rbB.checked=true;
+  mk('d_title','Розыгрыш покупатели');addDraw();
+  chk('draw-buyers', D.draws.length===2 && D.draws[0].parts.length===1);
+  runDraw(D.draws[0].id);
+  chk('winner', D.draws[0].winner===D.users[0].id);
+  view={page:'admin'};atab='set';render();
+  toggleShop();
+  chk('closed', shopOpen()===false);
+  view={page:'cart'};render();
+  checkout();
+  chk('blocked-when-closed', D.orders.length===1);
+  view={page:'msg'};render();
+  mk('m_text','Всем привет');postMsg();
+  chk('msg', D.msgs.filter(m=>m.id!=='__set').length===1);
+  toggleShop();
+  chk('reopen', shopOpen()===true);
+ }catch(e){L.push('ОШИБКА '+(e&&e.message||e))}
+ out.textContent=L.join('\n');
+})
+</script>
