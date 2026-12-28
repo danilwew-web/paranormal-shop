@@ -44,7 +44,7 @@ const SB={URL:'https://ngmftckdsuogozijcrrf.supabase.co',KEY:'eyJhbGciOiJIUzI1Ni
 
 const H=()=>({apikey:SB.KEY,Authorization:'Bearer '+SB.KEY,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates'});
 let DB={users:[],admins:[],cats:[],prods:[],orders:[],draws:[],msgs:[],set:{open:true}},DBS='';
-let me=null,cart={},page='login',curCat=null,admTab='prods',lastSync=null,syncErr='',seeded=false;
+let me=null,cart={},page='login',curCat=null,admTab='prods',lastSync=null,syncErr='',seeded=false,ordOpen=null;
 try{me=JSON.parse(localStorage.getItem('pn_me')||'null')}catch(e){me=null}
 if(me&&me.type==='c'){page='cat'}else if(me&&me.type==='a'){page='admin'}
 
@@ -182,7 +182,7 @@ function vCat(){
       h+='<b>'+esc(p.n)+'</b><br>';
       if(p.d>0)h+='<span class="old">'+p.p+' ₽</span> ';
       h+='<b>'+pr+' ₽</b> <span class="badge">'+(has?('в наличии: '+p.q):'нет в наличии')+'</span><br><br>';
-      h+='<button '+(DB.set.open&&has?'':'disabled')+' onclick="addCart('+p.id+')">'+(DB.set.open?(has?'В корзину':'Нет в наличии'):'Закрыто')+'</button>';
+      h+='<button '+(has&&!DB.set.open?'disabled':'')+' onclick="addCart('+p.id+')">'+(DB.set.open?'В корзину':'Закрыто')+'</button>';
       h+='</div>';
     });
     if(!ps.length)h+='<div class="card" style="color:#8b7fb0">Товаров в категории пока нет</div>';
@@ -209,16 +209,6 @@ function vCart(){
   h+='<button '+(DB.set.open?'':'disabled')+' onclick="placeOrder()">'+(DB.set.open?'Оформить заявку':'Магазин закрыт')+'</button>';
   return h+'</div>';
 }
-function addCart(pid){
-  if(!DB.set.open){alert('Магазин закрыт — заказы временно не принимаются');return}
-  const p=DB.prods.find(x=>x.id===pid);
-  if(!p){alert('Товар не найден');return}
-  if(!p.q||p.q<1){alert('«'+p.n+'»: нет в наличии');return}
-  const cur=cart[pid]||0;
-  if(cur+1>p.q){alert('«'+p.n+'»: доступно только '+p.q+' шт');return}
-  cart[pid]=cur+1;render();
-}
-function decCart(pid){const cur=cart[pid]||0;if(cur<=1)delete cart[pid];else cart[pid]=cur-1;render()}
 function rmCart(pid){delete cart[pid];render()}
 async function placeOrder(){
   if(!DB.set.open){alert('Магазин закрыт — заказы временно не принимаются');return}
@@ -395,16 +385,37 @@ function admOrders(){
   let h='<h2>Заказы</h2><table><tr><th>Дата</th><th>Клиент</th><th>VK</th><th>Состав</th><th>Сумма</th><th>Статус</th><th></th></tr>';
   const os=[...DB.orders].sort((a,b)=>b.id-a.id);
   os.forEach(o=>{
-    const items=(o.items||[]).map(i=>esc(i.n)+' × '+i.q).join(', ');
-    h+='<tr><td>'+esc(fmt(o.ts))+'</td><td>'+esc(o.u||'')+'</td><td>'+esc(o.vk||'—')+'</td><td>'+items+'</td><td>'+(o.total||0)+' ₽</td>'
+    h+='<tr><td>'+esc(fmt(o.ts))+'</td><td>'+esc(o.u||'')+'</td><td>'+esc(o.vk||'—')+'</td>'
+    +'<td><button class="sec" onclick="viewOrd('+o.id+')">Состав'+(ordOpen===o.id?' ▲':' ▾')+'</button></td>'
+    +'<td>'+(o.total||0)+' ₽</td>'
     +'<td><select onchange="setOrd('+o.id+',this.value)">'
     +['новый','в работе','выполнен','отменён'].map(s=>'<option '+(o.st===s?'selected':'')+'>'+s+'</option>').join('')+'</select></td>'
     +'<td><button class="dan" onclick="delOrd('+o.id+')">✕</button></td></tr>';
+    if(ordOpen===o.id){
+      h+='<tr><td colspan="7" style="background:rgba(255,255,255,.04)"><b>Товары в заказе:</b>';
+      if(!(o.items||[]).length)h+=' <span style="color:#8b7fb0">список пуст</span>';
+      else{
+        h+='<table style="margin-top:6px"><tr><th>Товар</th><th>Цена</th><th>Кол-во</th><th>Сумма</th></tr>';
+        (o.items||[]).forEach(i=>{h+='<tr><td>'+esc(i.n)+'</td><td>'+(i.p||0)+' ₽</td><td>'+i.q+'</td><td>'+(i.p||0)*i.q+' ₽</td></tr>'});
+        h+='</table>';
+      }
+      h+='</td></tr>';
+    }
   });
   if(!os.length)h+='<tr><td colspan="7" style="color:#8b7fb0">Заказов пока нет</td></tr>';
   return h+'</table>';
 }
-async function setOrd(id,st){const o=DB.orders.find(x=>x.id===id);if(o){o.st=st;await save('pn_orders',id,o)}}
+function viewOrd(id){ordOpen=(ordOpen===id?null:id);render()}
+async function setOrd(id,st){
+  const o=DB.orders.find(x=>x.id===id);if(!o)return;
+  const was=o.st;
+  if(st==='отменён'&&was!=='отменён'){
+    for(const it of (o.items||[])){const p=DB.prods.find(x=>x.id===it.pid);if(p){p.q=(p.q||0)+it.q;await save('pn_prods',p.id,p)}}
+  }
+  o.st=st;
+  await save('pn_orders',id,o);
+  alert(st==='отменён'&&was!=='отменён'?'Заказ отменён, товары вернулись в наличие':'Статус сохранён');
+}
 function delOrd(id){if(confirm('Удалить заказ?'))del('pn_orders',id)}
 function admUsers(){
   let h='<h2>Клиенты</h2><table><tr><th>Ник</th><th>Юз VK</th><th>Откуда узнали</th><th></th></tr>';
