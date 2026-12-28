@@ -30,7 +30,7 @@ h2{font-size:18px;margin:14px 0 10px}
 .tile .ic{margin-bottom:8px;display:block}
 .tile .tnm{font-size:17px;font-weight:bold}
 .tile .cnt{color:var(--mut);font-size:13px;margin-top:6px}
-.tileNew{background:linear-gradient(150deg,#4c1d95,#312e81);border-color:#c084fc}
+.tileNew{background:linear-gradient(150deg,#4c1d95,#312e81);border-color:#c084fc;box-shadow:0 0 0 2px rgba(192,132,252,.4),0 10px 30px rgba(168,85,247,.45)}
 .card{background:var(--card);border:1px solid rgba(167,139,250,.3);border-radius:16px;padding:16px;margin-bottom:12px;animation:up .35s ease}
 @keyframes up{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .card .nm{font-size:17px;font-weight:bold;margin-bottom:4px}
@@ -63,6 +63,7 @@ th{color:var(--mut);font-weight:normal;font-size:13px}
 .crow.total{border-bottom:none;font-size:17px;font-weight:bold}
 .cnm{font-size:15px}
 .sq{padding:6px 13px;line-height:1}
+.pr .old{color:var(--mut);text-decoration:line-through;font-size:14px;margin-right:6px}
 </style>
 </head>
 <body>
@@ -94,6 +95,8 @@ function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'
 function uid(){return 'id'+Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
 function money(n){return Number(n||0).toLocaleString('ru-RU')+' ₽'}
 function fmtDate(s){try{return new Date(s).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}catch(e){return String(s||'')}}
+function effPrice(p){return (p.disc>0)?Math.round(p.price*(1-p.disc/100)):p.price}
+function adminNick(){return localStorage.getItem('pn_admin_nick')||'wew12122'}
 function save(k){try{localStorage.setItem(ST[k],JSON.stringify(D[k]))}catch(e){}}
 function loadLoc(){for(const k in ST){try{const v=localStorage.getItem(ST[k]);if(v)D[k]=JSON.parse(v)}catch(e){}}}
 function curUser(){const id=localStorage.getItem('pn_cur');return D.users.find(u=>u.id===id&&u.status==='ok')||null}
@@ -138,11 +141,13 @@ async function cloudPush(k){
 /* ---------- аккаунты ---------- */
 function doLogin(){
  const n=document.getElementById('l_nick').value.trim(),p=document.getElementById('l_pass').value;
- if(n.toLowerCase()==='wew12122'){
-  const ap=(D.admins[0]&&D.admins[0].pass)||'';
-  if(p&&p===ap){localStorage.setItem('pn_admin','1');localStorage.removeItem('pn_cur');atab='apps';view={page:'admin'};render();return}
-  if(p==='Qwertyuiop2020'||p==='para-admin'){localStorage.setItem('pn_admin','1');localStorage.removeItem('pn_cur');atab='apps';view={page:'admin'};render();return}
+ const adm=D.admins.find(a=>(a.nick||'wew12122').toLowerCase()===n.toLowerCase());
+ if(adm){
+  if(p&&p===adm.pass){localStorage.setItem('pn_admin','1');localStorage.setItem('pn_admin_nick',adm.nick||'wew12122');localStorage.removeItem('pn_cur');atab='apps';view={page:'admin'};render();return}
   alert('Неверный ник или пароль');return;
+ }
+ if(!D.admins.length&&n.toLowerCase()==='wew12122'&&(p==='Qwertyuiop2020'||p==='para-admin')){
+  localStorage.setItem('pn_admin','1');localStorage.setItem('pn_admin_nick','wew12122');localStorage.removeItem('pn_cur');atab='apps';view={page:'admin'};render();return;
  }
  const u=D.users.find(x=>x.nick.toLowerCase()===n.toLowerCase()&&x.pass===p);
  if(!u){alert('Неверный ник или пароль');return}
@@ -166,7 +171,7 @@ function doReg(){
  alert('Заявка отправлена! Ожидайте одобрения админа.');
  view={page:'cats'};render();
 }
-function logout(){localStorage.removeItem('pn_cur');localStorage.removeItem('pn_admin');view={page:'cats'};render()}
+function logout(){localStorage.removeItem('pn_cur');localStorage.removeItem('pn_admin');localStorage.removeItem('pn_admin_nick');view={page:'cats'};render()}
 function approve(id){
  const u=D.users.find(x=>x.id===id);if(!u)return;
  u.status='ok';
@@ -203,9 +208,21 @@ function addProd(){
  const cat=document.getElementById('p_cat').value;
  const nw=document.getElementById('p_new').checked;
  const ds=document.getElementById('p_desc').value.trim();
+ const qt=parseInt(document.getElementById('p_qty').value,10);
+ const dc=parseFloat(String(document.getElementById('p_disc').value).replace(',','.'));
  if(!n||!(pr>0)||!cat){alert('Заполните название, цену и категорию');return}
- D.prods.push({id:uid(),name:n,price:pr,cat:cat,isNew:nw,desc:ds});
+ if(!(qt>=0)){alert('Укажите количество — 0 или больше');return}
+ if(!(dc>=0&&dc<100)){alert('Скидка — число от 0 до 99');return}
+ D.prods.push({id:uid(),name:n,price:pr,cat:cat,isNew:nw,desc:ds,qty:qt,disc:dc||0});
  save('prods');cloudPush('prods');render();
+}
+function saveProdRow(id){
+ const p=D.prods.find(x=>x.id===id);if(!p)return;
+ const d=parseFloat(String(document.getElementById('pd_'+id).value).replace(',','.'));
+ const q=parseInt(document.getElementById('pq_'+id).value,10);
+ if(!(d>=0&&d<100)){alert('Скидка — число от 0 до 99');return}
+ if(!(q>=0)){alert('Количество — 0 или больше');return}
+ p.disc=d||0;p.qty=q;save('prods');cloudPush('prods');render();
 }
 function delProd(id){D.prods=D.prods.filter(p=>p.id!==id);save('prods');cloudPush('prods');render()}
 function toggleNew(id){
@@ -219,12 +236,16 @@ function setOrder(id,st){
 
 /* ---------- корзина ---------- */
 function addToCart(id){
+ const p=D.prods.find(x=>x.id===id);if(!p)return;
+ if(typeof p.qty==='number'&&p.qty<1){alert('Товара нет в наличии');return}
  const c=getCart();const it=c.find(x=>x.id===id);
+ if(typeof p.qty==='number'&&(it?it.q:0)+1>p.qty){alert('Больше нет в наличии');return}
  if(it)it.q++;else c.push({id:id,q:1});
  setCart(c);
 }
 function chgQty(id,d){
  const c=getCart();const i=c.findIndex(x=>x.id===id);if(i<0)return;
+ if(d>0){const p=D.prods.find(x=>x.id===id);if(p&&typeof p.qty==='number'&&c[i].q+1>p.qty){alert('Больше нет в наличии');return}}
  c[i].q+=d;if(c[i].q<=0)c.splice(i,1);
  setCart(c);
 }
@@ -233,9 +254,11 @@ function checkout(){
  if(!c.length){alert('Корзина пуста');return}
  const u=curUser();
  if(!u){view={page:'auth'};render();alert('Чтобы оформить заявку, войдите или зарегистрируйтесь');return}
- const items=c.map(i=>{const p=D.prods.find(x=>x.id===i.id);return{name:p?p.name:'—',price:p?p.price:0,q:i.q}});
+ const items=c.map(i=>{const p=D.prods.find(x=>x.id===i.id);return{name:p?p.name:'—',price:p?effPrice(p):0,q:i.q}});
  const total=items.reduce((s,i)=>s+i.price*i.q,0);
+ for(const i of c){const p=D.prods.find(x=>x.id===i.id);if(p&&typeof p.qty==='number')p.qty=Math.max(0,p.qty-i.q)}
  D.orders.push({id:uid(),userId:u.id,nick:u.nick,items:items,total:total,status:'new',date:new Date().toISOString()});
+ save('prods');cloudPush('prods');
  save('orders');cloudPush('orders');
  try{localStorage.removeItem(cartKey())}catch(e){}
  alert('Заявка оформлена! Ожидайте подтверждения.');
@@ -244,6 +267,7 @@ function checkout(){
 
 /* ---------- вёрстка ---------- */
 function navHtml(u,ad){
+ if(!u&&!ad)return '<span class="navl'+(view.page==='auth'?' on':'')+'" onclick="view={page:\'auth\'};render()">Войти</span>';
  let s='';
  s+='<span class="navl'+((view.page==='cats'||view.page==='cat')?' on':'')+'" onclick="goHome()">Каталог</span>';
  s+='<span class="navl'+(view.page==='cart'?' on':'')+'" onclick="view={page:\'cart\'};render()">Корзина<span class="badge">'+cartCount()+'</span></span>';
@@ -261,19 +285,25 @@ function newIcon(){
 function catsHtml(){
  const ad=isAdmin();
  let tiles='';
+ const nn=D.prods.filter(p=>p.isNew).length;
+ tiles+='<div class="tile tileNew" onclick="goCat(\'new\')">'+newIcon()+'<div class="tnm">Новинки</div><div class="cnt">товаров: '+nn+'</div></div>';
  for(const c of D.cats){
   const n=D.prods.filter(p=>p.cat===c.id).length;
   tiles+='<div class="tile" onclick="goCat(\''+c.id+'\')">'+catIcon()+'<div class="tnm">'+esc(c.name)+'</div><div class="cnt">товаров: '+n+'</div></div>';
  }
- const nn=D.prods.filter(p=>p.isNew).length;
- tiles+='<div class="tile tileNew" onclick="goCat(\'new\')">'+newIcon()+'<div class="tnm">Новинки</div><div class="cnt">товаров: '+nn+'</div></div>';
  let head='';
  if(!D.cats.length&&!ad)head='<div class="empty">Магазин готовится к открытию — загляните позже</div>';
  if(!D.cats.length&&ad)head='<div class="empty">Категорий пока нет. Добавьте их: Админка → Категории</div>';
  return '<h1>Категории</h1>'+head+'<div class="grid">'+tiles+'</div>';
 }
 function prodCard(p){
- return '<div class="card"><div class="nm">'+esc(p.name)+(p.isNew?' <span class="tag">Новинка</span>':'')+'</div>'+(p.desc?'<div class="ds">'+esc(p.desc)+'</div>':'')+'<div class="pr">'+money(p.price)+'</div><button class="btn" onclick="addToCart(\''+p.id+'\')">В корзину</button></div>';
+ let pr='<div class="pr">';
+ if(p.disc>0)pr+='<span class="old">'+money(p.price)+'</span>'+money(effPrice(p))+' <span class="tag">-'+p.disc+'%</span>';
+ else pr+=money(p.price);
+ pr+='</div>';
+ const st=(typeof p.qty==='number')?(p.qty>0?'<div class="ds">В наличии: '+p.qty+' шт</div>':'<div class="ds" style="color:#f87171">Нет в наличии</div>'):'';
+ const dis=(typeof p.qty==='number'&&p.qty<1)?' disabled':'';
+ return '<div class="card"><div class="nm">'+esc(p.name)+(p.isNew?' <span class="tag">Новинка</span>':'')+'</div>'+(p.desc?'<div class="ds">'+esc(p.desc)+'</div>':'')+st+pr+'<button class="btn"'+dis+' onclick="addToCart(\''+p.id+'\')">В корзину</button></div>';
 }
 function catHtml(id){
  const isNew=id==='new';
@@ -309,11 +339,11 @@ function authHtml(){
 
 /* ---------- админка ---------- */
 function adminHtml(){
- const tabs=[['apps','Заявки'],['clients','Клиенты'],['refs','Рефералы'],['orders','Заказы'],['cats','Категории'],['prods','Товары'],['set','Настройки']];
+ const tabs=[['apps','Заявки'],['clients','Клиенты'],['refs','Рефералы'],['orders','Заказы'],['cats','Категории'],['prods','Товары'],['accs','Админы'],['set','Настройки']];
  let t='<div class="tabs">';
  for(const tn of tabs)t+='<span class="tab'+(atab===tn[0]?' on':'')+'" onclick="atab=\''+tn[0]+'\';render()">'+tn[1]+'</span>';
  t+='</div>';
- const f={apps:tabApps,clients:tabClients,refs:tabRefs,orders:tabOrders,cats:tabCats,prods:tabProds,set:tabSet};
+ const f={apps:tabApps,clients:tabClients,refs:tabRefs,orders:tabOrders,cats:tabCats,prods:tabProds,accs:tabAccs,set:tabSet};
  return '<h1>Админка</h1>'+t+(f[atab]||tabApps)();
 }
 function tabApps(){
@@ -378,24 +408,66 @@ function tabProds(){
  let out='<div class="card"><div class="nm">Новый товар</div>'
  +'<label>Название</label><input id="p_name">'
  +'<label>Цена, ₽</label><input id="p_price" type="number" min="0" step="1">'
+ +'<label>Количество (шт)</label><input id="p_qty" type="number" min="0" step="1" value="1">'
+ +'<label>Скидка, % (0 — без скидки)</label><input id="p_disc" type="number" min="0" max="99" step="1" value="0">'
  +'<label>Категория</label><select id="p_cat"><option value="">— выберите —</option>'+opts+'</select>'
  +'<label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="p_new" style="width:auto">Также показать в «Новинках» (вторая категория)</label>'
  +'<label>Описание (необязательно)</label><input id="p_desc">'
  +'<br><button class="btn" onclick="addProd()">Добавить товар</button></div>';
- out+='<div class="card"><div class="twrap"><table><tr><th>Товар</th><th>Категория</th><th>Цена</th><th>Новинка</th><th></th></tr>';
+ out+='<div class="card"><div class="twrap"><table><tr><th>Товар</th><th>Категория</th><th>Цена</th><th>Скидка, %</th><th>Остаток</th><th>Новинка</th><th></th></tr>';
  for(const p of D.prods){
   const c=D.cats.find(x=>x.id===p.cat);
-  out+='<tr><td>'+esc(p.name)+'</td><td>'+esc(c?c.name:'—')+'</td><td>'+money(p.price)+'</td><td>'+(p.isNew?'да':'—')+'</td><td><button class="btn btn2" onclick="toggleNew(\''+p.id+'\')">'+(p.isNew?'Убрать':'В новинки')+'</button> <button class="btn btn2 bad" onclick="delProd(\''+p.id+'\')">Удалить</button></td></tr>';
+  out+='<tr><td>'+esc(p.name)+'</td><td>'+esc(c?c.name:'—')+'</td><td>'+money(p.price)+(p.disc>0?' <span class="tag">-'+p.disc+'%</span>':'')+'</td>'
+  +'<td><input id="pd_'+p.id+'" type="number" min="0" max="99" step="1" value="'+(p.disc||0)+'" style="width:70px"></td>'
+  +'<td><input id="pq_'+p.id+'" type="number" min="0" step="1" value="'+(typeof p.qty==='number'?p.qty:'')+'" style="width:70px"></td>'
+  +'<td>'+(p.isNew?'да':'—')+'</td>'
+  +'<td><button class="btn btn2" onclick="saveProdRow(\''+p.id+'\')">Сохранить</button> <button class="btn btn2" onclick="toggleNew(\''+p.id+'\')">'+(p.isNew?'Убрать':'В новинки')+'</button> <button class="btn btn2 bad" onclick="delProd(\''+p.id+'\')">Удалить</button></td></tr>';
  }
- if(!D.prods.length)out+='<tr><td colspan="5" class="mut">Товаров пока нет</td></tr>';
+ if(!D.prods.length)out+='<tr><td colspan="7" class="mut">Товаров пока нет</td></tr>';
  return out+'</table></div></div>';
 }
+function tabAccs(){
+ let out='<div class="card"><div class="nm">Новый админ</div><label>Ник</label><input id="a_nick"><label>Пароль</label><input id="a_pass" type="password"><br><button class="btn" onclick="addAdmin()">Создать админа</button></div>';
+ out+='<div class="card"><div class="nm">Админы</div><div class="twrap"><table><tr><th>Ник</th><th></th></tr>';
+ const me=adminNick().toLowerCase();
+ for(const a of D.admins){
+  const nk=a.nick||'wew12122';const own=nk.toLowerCase()===me;
+  out+='<tr><td>'+esc(nk)+(own?' <span class="tag">вы</span>':'')+'</td><td><button class="btn btn2 bad"'+(own?' disabled':'')+' onclick="delAdmin(\''+a.id+'\')">Удалить</button></td></tr>';
+ }
+ if(!D.admins.length)out+='<tr><td colspan="2" class="mut">Пока только главный админ wew12122 (пароль по умолчанию Qwertyuiop2020)</td></tr>';
+ out+='</table></div></div>';
+ out+='<div class="card"><div class="nm">Свой пароль</div><div class="ds">Вы вошли как <b>'+esc(adminNick())+'</b>. Сменить пароль:</div><div class="row"><input id="np_pass" type="password" placeholder="Новый пароль"><button class="btn" onclick="setOwnPass()">Сохранить</button></div></div>';
+ return out;
+}
+function addAdmin(){
+ const n=document.getElementById('a_nick').value.trim(),p=document.getElementById('a_pass').value;
+ if(!n||!p){alert('Введите ник и пароль');return}
+ if(n.toLowerCase()==='wew12122'){
+  if(!D.admins.length)D.admins=[{nick:'wew12122',pass:p}];else{D.admins[0]={nick:'wew12122',pass:p}}
+  save('admins');cloudPush('admins');alert('Пароль главного админа обновлён');render();return;
+ }
+ if(D.admins.some(a=>(a.nick||'').toLowerCase()===n.toLowerCase())){alert('Такой админ уже есть');return}
+ if(D.users.some(u=>u.nick.toLowerCase()===n.toLowerCase())){alert('Этот ник занят клиентом');return}
+ D.admins.push({id:uid(),nick:n,pass:p});
+ save('admins');cloudPush('admins');render();
+}
+function delAdmin(id){
+ const i=D.admins.findIndex(x=>x.id===id);if(i<0)return;
+ const a=D.admins[i];const nk=a.nick||'wew12122';
+ if(nk.toLowerCase()===adminNick().toLowerCase()){alert('Нельзя удалить свой аккаунт');return}
+ if(!confirm('Удалить админа '+nk+'?'))return;
+ D.admins.splice(i,1);save('admins');cloudPush('admins');render();
+}
+function setOwnPass(){
+ const v=document.getElementById('np_pass').value;
+ if(!v){alert('Введите новый пароль');return}
+ const me=adminNick().toLowerCase();
+ const idx=D.admins.findIndex(a=>(a.nick||'wew12122').toLowerCase()===me);
+ if(idx>=0){D.admins[idx].pass=v}else{D.admins.push({id:uid(),nick:adminNick(),pass:v})}
+ save('admins');cloudPush('admins');alert('Пароль сохранён');render();
+}
 function tabSet(){
- let out='<div class="card"><div class="nm">Пароль админа</div>';
- if(!D.admins.length)out+='<div class="ds">Вход админа — через форму «Вход»: ник <b>wew12122</b>, пароль <b>Qwertyuiop2020</b>. Смените его ниже.</div>';
- else out+='<div class="ds">Пароль установлен. Сменить:</div>';
- out+='<div class="row"><input id="np_pass" type="password" placeholder="Новый пароль"><button class="btn" onclick="setPass()">Сохранить</button></div></div>';
- out+='<div class="card"><div class="nm">Синхронизация</div><div class="ds">Каталог, заявки, клиенты и заказы хранятся в Supabase и обновляются у всех посетителей сами: по событию Realtime и сверкой каждые 5 секунд.</div><div class="ds">Последнее обновление пользователей: '+(lastUpd.users?fmtDate(lastUpd.users):'ещё не было')+'</div></div>';
+ let out='<div class="card"><div class="nm">Синхронизация</div><div class="ds">Каталог, заявки, клиенты и заказы хранятся в Supabase и обновляются у всех посетителей сами: по событию Realtime и сверкой каждые 5 секунд.</div><div class="ds">Последнее обновление пользователей: '+(lastUpd.users?fmtDate(lastUpd.users):'ещё не было')+'</div></div>';
  return out;
 }
 
@@ -405,7 +477,8 @@ function render(){
  if(!app)return;
  const u=curUser(),ad=isAdmin();
  document.getElementById('nav').innerHTML=navHtml(u,ad);
- if(view.page==='auth')app.innerHTML=authHtml();
+ if(!u&&!ad)app.innerHTML=authHtml();
+ else if(view.page==='auth')app.innerHTML=authHtml();
  else if(view.page==='cart')app.innerHTML=cartHtml(u);
  else if(view.page==='admin'&&ad)app.innerHTML=adminHtml();
  else if(view.page==='cat')app.innerHTML=catHtml(view.cat);
