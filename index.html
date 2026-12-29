@@ -35,6 +35,9 @@ a{color:#a78bfa}
 img.prev{max-width:120px;max-height:80px;border-radius:6px;display:block;margin-top:6px}
 .toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#7c3aed;color:#fff;padding:10px 18px;border-radius:10px;z-index:99;box-shadow:0 4px 16px rgba(0,0,0,.4);opacity:0;transition:opacity .25s;pointer-events:none;max-width:90%}
 .toast.show{opacity:1}
+.amsg{padding:9px 12px;border-radius:10px;margin:8px 0;font-size:14px}
+.amsg.err{background:rgba(220,38,38,.15);border:1px solid #dc2626;color:#ffd6d6}
+.amsg.ok{background:rgba(34,197,94,.15);border:1px solid #22c55e;color:#d9ffe3}
 
 /* ==== ТЕМЫ ==== */
 body.t-ny{background:#0a1b33;color:#eaf2ff}
@@ -126,13 +129,30 @@ if(me&&me.type==='c'){page='cat'}else if(me&&me.type==='a'){page='admin'}
 
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
 function gv(id){const e=document.getElementById(id);return e?e.value.trim():''}
-async function hp(s){const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('pn#'+s));return [...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,'0')).join('')}
+async function hp(s){
+  if(!(window.crypto&&crypto.subtle))throw new Error('браузер не поддерживает шифрование — откройте сайт в Safari или Chrome по обычной ссылке с https');
+  const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('pn#'+s));
+  return [...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,'0')).join('')
+}
 function fmt(iso){try{const d=new Date(iso);return d.toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}catch(e){return ''}}
 function priceOf(p){return p.d>0?Math.round(p.p*(1-p.d/100)):p.p}
 function ls(){try{localStorage.setItem('pn_me',JSON.stringify(me))}catch(e){}}
 function logout(){me=null;cart={};page='login';ls();render()}
 function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);requestAnimationFrame(()=>d.classList.add('show'));setTimeout(()=>{d.classList.remove('show');setTimeout(()=>d.remove(),300)},1800)}
 document.addEventListener('pointerdown',()=>{lastTouch=Date.now()},true);
+let authMsg=null;
+function showAuth(t,cls){authMsg={t:t,cls:cls||'err'};page='login';render()}
+function normS(s){return String(s||'').trim().toLowerCase().replace(/ё/g,'е')}
+function normVk(s){return normS(s).replace(/^@+/,'')}
+function showErrBanner(text){
+  try{
+    let d=document.getElementById('errbanner');
+    if(!d){d=document.createElement('div');d.id='errbanner';d.className='amsg err';d.style.cssText='position:fixed;top:8px;left:8px;right:8px;z-index:100;margin:0';document.body.appendChild(d)}
+    d.textContent='Ошибка на странице: '+text;
+  }catch(e){}
+}
+window.addEventListener('error',function(ev){showErrBanner(ev&&ev.message?ev.message:ev)});
+window.addEventListener('unhandledrejection',function(ev){const r=ev&&ev.reason;showErrBanner(r&&r.message?r.message:r)});
 
 /* ====== ОБЛАКО ====== */
 async function list(t){
@@ -219,7 +239,8 @@ function renderBody(el){
 
 /* ====== ВХОД / РЕГИСТРАЦИЯ ====== */
 function vLogin(){
-  return '<div class="card"><h2>Вход</h2>'
+  const am=authMsg?'<div class="amsg '+(authMsg.cls||'err')+'">'+esc(authMsg.t)+'</div>':'';
+  return '<div class="card">'+am+'<h2>Вход</h2>'
   +'<div class="row"><input id="li_n" placeholder="Ник"><input id="li_p" type="password" placeholder="Пароль"><button onclick="doLogin()">Войти</button></div>'
   +'<h2>Регистрация</h2>'
   +'<div class="row"><input id="rg_n" placeholder="Ник"><input id="rg_vk" placeholder="Юз VK (например @ivan)"><input id="rg_src" placeholder="Откуда вы узнали о нас"><input id="rg_p" type="password" placeholder="Пароль"></div>'
@@ -228,21 +249,27 @@ function vLogin(){
 }
 async function doLogin(){
   const n=gv('li_n'),p=gv('li_p');
-  if(!n||!p){alert('Введите ник и пароль');return}
-  const h=await hp(p);
-  const a=DB.admins.find(x=>x.n===n&&(x.pw===h||x.pw===p));
-  if(a){me={type:'a',n:a.n};ls();page='admin';render();sync();if(a.pw!==h){a.pw=h;save('pn_admins',a.id,a).catch(()=>{})};return}
-  const u=DB.users.find(x=>x.n===n&&(x.pw===h||x.pw===p));
-  if(u&&u.st==='ok'){me={type:'c',id:u.id,n:u.n,vk:u.vk||''};ls();page='cat';render();if(u.pw!==h){u.pw=h;save('pn_users',u.id,u).catch(()=>{})};return}
-  if(u&&u.st==='pend'){alert('Заявка ещё не одобрена администратором');return}
-  alert('Неверный логин или пароль');
+  if(!n||!p){showAuth('Введите ник и пароль');return}
+  try{
+    const h=await hp(p);
+    const a=DB.admins.find(x=>normS(x.n)===normS(n)&&(x.pw===h||x.pw===p));
+    if(a){authMsg=null;me={type:'a',n:a.n};ls();page='admin';render();sync();if(a.pw!==h){a.pw=h;save('pn_admins',a.id,a).catch(()=>{})};return}
+    const u=DB.users.find(x=>normS(x.n)===normS(n)&&(x.pw===h||x.pw===p));
+    if(u&&u.st==='ok'){authMsg=null;me={type:'c',id:u.id,n:u.n,vk:u.vk||''};ls();page='cat';render();if(u.pw!==h){u.pw=h;save('pn_users',u.id,u).catch(()=>{})};return}
+    if(u&&u.st==='pend'){showAuth('Заявка на рассмотрении. Зайдите позже — администратор ещё не одобрил вашу заявку');return}
+    showAuth('Неверный логин или пароль');
+  }catch(e){showAuth('Ошибка входа: '+(e&&e.message?e.message:e))}
 }
 async function doReg(){
   const n=gv('rg_n'),vk=gv('rg_vk'),src=gv('rg_src'),p=gv('rg_p');
-  if(!n||!vk||!src||!p){alert('Заполните все поля, включая Юз VK и откуда узнали');return}
-  if(DB.users.some(u=>u.n===n)){alert('Такой ник уже занят');return}
-  const h=await hp(p);
-  save('pn_users',Date.now(),{n:n,vk:vk,src:src,pw:h,st:'pend'}).then(()=>{page='login';render();alert('Заявка отправлена! Ждите одобрения администратора')}).catch(e=>alert('Не удалось отправить: '+e.message));
+  if(!n||!vk||!src||!p){showAuth('Заполните все поля, включая Юз VK и откуда узнали');return}
+  try{
+    if(DB.users.some(u=>normS(u.n)===normS(n))){showAuth('Такой ник уже занят');return}
+    if(DB.users.some(u=>normVk(u.vk||'')===normVk(vk))){showAuth('На этот юз VK уже создан аккаунт — войдите в него или укажите другой юз');return}
+    const h=await hp(p);
+    await save('pn_users',Date.now(),{n:n,vk:vk,src:src,pw:h,st:'pend'});
+    showAuth('Заявка отправлена! Ждите одобрения администратора','ok');
+  }catch(e){showAuth('Не удалось отправить: '+(e&&e.message?e.message:e))}
 }
 
 /* ====== КАТАЛОГ ====== */
